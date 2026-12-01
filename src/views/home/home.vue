@@ -1,13 +1,17 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useMediaQuery } from '@vueuse/core'
 import type { EChartsCoreOption } from 'echarts/core'
 import { ArrowRight, Box, DataAnalysis, Goods, Refresh, ShoppingCart, Van } from '@element-plus/icons-vue'
 import BaseChart from '@/components/BaseChart.vue'
 import { getDashboardOverview, type DashboardOverview } from '@/api/dashboard'
 import { formatDate } from '@/composables/useFormat'
+import useAppStore from '@/stores/app'
 
 defineOptions({ name: 'BusinessDashboard' })
 
+const appStore = useAppStore()
+const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
 const loading = ref(false)
 const loadError = ref(false)
 const overview = ref<DashboardOverview>({
@@ -73,39 +77,14 @@ const metrics = computed(() => [
   },
 ])
 
-const taskOption = computed<EChartsCoreOption>(() => ({
-  color: ['#245b78'],
-  tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
-  grid: { left: 16, right: 24, top: 12, bottom: 8, containLabel: true },
-  xAxis: {
-    type: 'value',
-    minInterval: 1,
-    axisLine: { show: false },
-    splitLine: { lineStyle: { color: '#dce7eb' } },
-  },
-  yAxis: {
-    type: 'category',
-    data: ['销售待发货', '采购待审批', '采购在途', '生产草稿', '生产中', '待生产需求'],
-    axisTick: { show: false },
-    axisLine: { show: false },
-  },
-  series: [
-    {
-      type: 'bar',
-      barWidth: 14,
-      itemStyle: { borderRadius: [0, 4, 4, 0] },
-      label: { show: true, position: 'right', color: '#475569' },
-      data: [
-        overview.value.confirmedSalesOrderCount,
-        overview.value.draftPurchaseOrderCount,
-        overview.value.shippedPurchaseOrderCount,
-        overview.value.productionOrderStatusCount['0'] ?? 0,
-        overview.value.productionOrderStatusCount['2'] ?? 0,
-        overview.value.pendingProductionDemandCount,
-      ],
-    },
-  ],
-}))
+const taskCounts = computed(() => [
+  { name: '待生产需求', value: overview.value.pendingProductionDemandCount },
+  { name: '生产中', value: overview.value.productionOrderStatusCount['2'] ?? 0 },
+  { name: '生产草稿', value: overview.value.productionOrderStatusCount['0'] ?? 0 },
+  { name: '采购在途', value: overview.value.shippedPurchaseOrderCount },
+  { name: '采购待审批', value: overview.value.draftPurchaseOrderCount },
+  { name: '销售待发货', value: overview.value.confirmedSalesOrderCount },
+])
 
 const productionStatus = computed(() =>
   Object.entries(overview.value.productionOrderStatusCount).map(([code, value]) => ({
@@ -114,21 +93,49 @@ const productionStatus = computed(() =>
   })),
 )
 
-const productionOption = computed<EChartsCoreOption>(() => ({
-  color: ['#afc0c7', '#245b78', '#d99a2b', '#27845f', '#b85c58'],
-  tooltip: { trigger: 'item', formatter: '{b}<br/>{c} 张（{d}%）' },
-  legend: { bottom: 0, itemWidth: 10, itemHeight: 10, textStyle: { color: '#64748b' } },
-  series: [
-    {
-      type: 'pie',
-      radius: ['48%', '70%'],
-      center: ['50%', '43%'],
-      itemStyle: { borderColor: '#fff', borderWidth: 2 },
-      label: { formatter: '{b}\n{c}', color: '#49606d' },
-      data: productionStatus.value,
+function countChart(items: { name: string; value: number }[], emphasize = false): EChartsCoreOption {
+  const dark = appStore.themeMode === 'dark'
+  const captionColor = dark ? '#b1bfce' : '#526377'
+  const barColor = emphasize ? (dark ? '#7da9cd' : '#315e82') : dark ? '#8196aa' : '#778a9d'
+
+  return {
+    animation: !reduceMotion.value,
+    grid: { left: 4, right: 29, top: 5, bottom: 6, containLabel: true },
+    tooltip: {
+      trigger: 'item',
+      formatter: '{b}：{c} 张',
+      borderWidth: 0,
+      backgroundColor: dark ? '#303b47' : '#f3f6fa',
+      textStyle: { color: dark ? '#edf2f7' : '#202a36' },
+      extraCssText: 'box-shadow: none;',
     },
-  ],
-}))
+    xAxis: { type: 'value', show: false },
+    yAxis: {
+      type: 'category',
+      inverse: true,
+      data: items.map(({ name }) => name),
+      axisTick: { show: false },
+      axisLine: { show: false },
+      axisLabel: { color: captionColor },
+    },
+    series: [
+      {
+        type: 'bar',
+        barWidth: 14,
+        itemStyle: { color: barColor, borderRadius: [0, 4, 4, 0] },
+        label: { show: true, position: 'right', color: captionColor },
+        data: items.map(({ value }) => value),
+      },
+    ],
+  }
+}
+
+function chartSummary(items: { name: string; value: number }[]) {
+  return items.map(({ name, value }) => `${name} ${value.toLocaleString()} 张`).join('，')
+}
+
+const taskOption = computed(() => countChart(taskCounts.value, true))
+const productionOption = computed(() => countChart(productionStatus.value))
 
 const productionEmpty = computed(() => productionStatus.value.every((item) => item.value === 0))
 
@@ -212,11 +219,10 @@ onMounted(loadData)
 
 <template>
   <div class="home-container" v-loading="loading">
-    <section class="welcome-panel" :class="{ 'is-warning': loadError }">
+    <section class="welcome-panel">
       <div>
-        <p class="eyebrow">ORIGIN ERP / 业务工作台</p>
         <h1>今日业务概览</h1>
-        <p class="welcome-date">{{ today }} · 数据来自当前业务单据</p>
+        <p class="welcome-date">{{ today }}</p>
       </div>
       <div class="welcome-actions">
         <span class="sync-status">
@@ -267,7 +273,7 @@ onMounted(loadData)
             </div>
           </div>
         </template>
-        <BaseChart :option="taskOption" :loading="loading" />
+        <BaseChart role="img" :aria-label="chartSummary(taskCounts)" :option="taskOption" :loading="loading" />
       </el-card>
       <el-card class="dashboard-card" shadow="never">
         <template #header>
@@ -279,6 +285,8 @@ onMounted(loadData)
           </div>
         </template>
         <BaseChart
+          role="img"
+          :aria-label="productionEmpty ? '暂无生产订单' : chartSummary(productionStatus)"
           :option="productionOption"
           :loading="loading"
           :empty="productionEmpty && !loading"
@@ -339,76 +347,41 @@ onMounted(loadData)
   min-height: 100%;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--workspace-gap);
 }
 
 .welcome-panel {
-  position: relative;
-  min-height: 128px;
-  padding: 24px 28px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
-  overflow: hidden;
-  border: 1px solid rgb(255 255 255 / 10%);
-  border-radius: 14px;
-  color: #fff;
-  background: linear-gradient(118deg, #18384b 0%, #245b78 72%, #2f7084 100%);
-  box-shadow: 0 12px 28px rgb(21 66 86 / 14%);
-}
-
-.welcome-panel::after {
-  content: '';
-  position: absolute;
-  width: 280px;
-  height: 280px;
-  right: -90px;
-  bottom: -190px;
-  border: 1px solid rgb(255 255 255 / 12%);
-  border-radius: 50%;
-  pointer-events: none;
-}
-
-.welcome-panel.is-warning {
-  background: linear-gradient(118deg, #18384b 0%, #245b78 64%, #6e5b32 100%);
-}
-
-.eyebrow {
-  margin: 0 0 5px;
-  color: #f2c16a;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 1.2px;
+  gap: 14px;
+  padding: 8px 1px 5px;
 }
 
 h1 {
-  margin: 0;
-  color: #fff;
-  font-size: 26px;
+  color: var(--text-primary);
+  font-size: clamp(1.35rem, 1.2rem + 0.8vw, 2rem);
   font-weight: 700;
 }
 
 .welcome-date {
-  margin: 5px 0 0;
-  color: rgb(255 255 255 / 70%);
+  margin-top: 4px;
+  color: var(--text-secondary);
   font-size: 12px;
 }
 
-.welcome-actions {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: flex-end;
-  flex-direction: column;
-  gap: 14px;
-}
-
+.welcome-actions,
 .sync-status {
   display: flex;
   align-items: center;
-  gap: 7px;
-  color: rgb(255 255 255 / 76%);
+  gap: 9px;
+}
+
+.sync-status {
+  padding: 5px 8px;
+  border-radius: 999px;
+  color: var(--text-secondary);
+  background: var(--surface-soft);
   font-size: 12px;
 }
 
@@ -416,30 +389,17 @@ h1 {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #70c89b;
+  background: var(--el-color-success);
 }
 
 .sync-status i.is-warning {
-  background: #f2c16a;
-}
-
-.welcome-panel :deep(.el-button) {
-  color: #fff;
-  border-color: rgb(255 255 255 / 34%);
-  background: rgb(255 255 255 / 10%);
-}
-
-.welcome-panel :deep(.el-button:hover),
-.welcome-panel :deep(.el-button:focus-visible) {
-  color: #18384b;
-  border-color: #fff;
-  background: #fff;
+  background: var(--el-color-warning);
 }
 
 .metric-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
+  gap: var(--workspace-gap);
 }
 
 .metric-card {
@@ -450,33 +410,23 @@ h1 {
   display: flex;
   align-items: center;
   gap: 12px;
-  border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border: 0;
+  border-radius: var(--radius-panel);
   background: var(--panel-background);
   color: inherit;
   text-decoration: none;
   box-shadow: var(--shadow-panel);
-  transition:
-    border-color 0.15s,
-    transform 0.15s,
-    box-shadow 0.15s;
 }
 
 .metric-card:hover {
-  border-color: #9db8c5;
-  transform: translateY(-2px);
-  box-shadow: 0 8px 18px rgb(31 75 95 / 10%);
-}
-
-.metric-card.is-actionable {
-  border-color: #c2d6dd;
+  background: color-mix(in srgb, var(--panel-background) 70%, var(--surface-soft));
 }
 
 .metric-card-arrow {
   position: absolute;
   top: 16px;
   right: 16px;
-  color: #9aadb6;
+  color: var(--text-secondary);
   font-size: 14px;
 }
 
@@ -533,7 +483,7 @@ h1 {
 }
 
 .metric-card.is-actionable .metric-content strong {
-  color: var(--color-primary);
+  color: var(--text-primary);
 }
 
 .metric-content em {
@@ -547,7 +497,7 @@ h1 {
 .lower-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.65fr);
-  gap: 14px;
+  gap: var(--workspace-gap);
 }
 
 .lower-grid {
@@ -555,15 +505,15 @@ h1 {
 }
 
 .dashboard-card {
-  border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border: 0;
+  border-radius: var(--radius-panel);
   background: var(--panel-background);
   box-shadow: var(--shadow-panel);
 }
 
 .dashboard-card :deep(.el-card__header) {
-  padding: 15px 18px;
-  border-bottom: 1px solid var(--border-color);
+  padding: 15px 18px 2px;
+  border-bottom: 0;
 }
 
 .dashboard-card :deep(.el-card__body) {
@@ -597,6 +547,7 @@ h1 {
 .order-list {
   display: flex;
   flex-direction: column;
+  gap: 5px;
 }
 
 .order-item {
@@ -605,13 +556,15 @@ h1 {
   grid-template-columns: 8px minmax(0, 1fr) auto;
   align-items: center;
   gap: 11px;
-  border-bottom: 1px solid var(--border-color);
+  padding-inline: 10px;
+  border-radius: var(--radius-control);
+  background: var(--surface-soft);
   color: inherit;
   text-decoration: none;
 }
 
-.order-item:last-child {
-  border-bottom: 0;
+.order-item:hover {
+  background: var(--button-hover);
 }
 
 .order-item > i {
@@ -656,15 +609,14 @@ h1 {
   display: flex;
   align-items: center;
   gap: 10px;
-  border: 1px solid var(--border-color);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
+  background: var(--surface-soft);
   color: inherit;
   text-decoration: none;
 }
 
 .quick-link:hover {
-  border-color: #9db8c5;
-  background: var(--page-background);
+  background: var(--button-hover);
 }
 
 .quick-link > span {

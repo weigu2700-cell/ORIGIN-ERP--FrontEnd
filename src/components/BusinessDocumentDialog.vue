@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { ElDialog, ElDrawer } from 'element-plus'
+
 const props = withDefaults(
   defineProps<{
     visible: boolean
@@ -8,6 +11,7 @@ const props = withDefaults(
     statusType?: 'primary' | 'success' | 'warning' | 'danger' | 'info'
     loading?: boolean
     width?: string
+    presentation?: 'dialog' | 'drawer'
   }>(),
   {
     documentNo: '',
@@ -15,28 +19,39 @@ const props = withDefaults(
     statusType: 'info',
     loading: false,
     width: '960px',
+    presentation: 'dialog',
   },
 )
 
 const emit = defineEmits<{ (e: 'cancel'): void }>()
+const isDrawer = computed(() => props.presentation === 'drawer')
+const containerProps = computed(() =>
+  isDrawer.value
+    ? {
+        size: 'min(530px, calc(100% - 2 * var(--workspace-inset)))',
+        appendToBody: true,
+        modalClass: 'workspace-document-backdrop',
+      }
+    : { width: props.width, alignCenter: true },
+)
 </script>
 
 <template>
-  <el-dialog
+  <component
+    :is="isDrawer ? ElDrawer : ElDialog"
+    v-bind="containerProps"
     :model-value="props.visible"
-    :width="props.width"
-    class="business-document-dialog"
-    align-center
+    :class="isDrawer ? 'business-document-drawer workspace-glass' : 'business-document-dialog'"
     destroy-on-close
     @close="emit('cancel')"
   >
-    <template #header>
-      <div class="document-heading">
+    <template #header="{ titleId }">
+      <div :id="titleId" class="document-heading">
         <div>
           <span class="document-kicker">{{ props.title }}</span>
           <h2>{{ props.documentNo || '单据详情' }}</h2>
         </div>
-        <el-tag v-if="props.statusLabel" :type="props.statusType" effect="light" round>
+        <el-tag v-if="props.statusLabel" class="workspace-status" :type="props.statusType" effect="light" round>
           {{ props.statusLabel }}
         </el-tag>
       </div>
@@ -44,7 +59,8 @@ const emit = defineEmits<{ (e: 'cancel'): void }>()
 
     <div v-loading="props.loading" class="document-content">
       <template v-if="$slots.default">
-        <section v-if="$slots.summary" class="document-summary">
+        <slot name="progress" />
+        <section v-if="$slots.summary" class="document-summary workspace-panel">
           <slot name="summary" />
         </section>
         <slot />
@@ -57,8 +73,35 @@ const emit = defineEmits<{ (e: 'cancel'): void }>()
         <el-button @click="emit('cancel')">关闭</el-button>
       </slot>
     </template>
-  </el-dialog>
+  </component>
 </template>
+
+<style>
+.el-overlay.workspace-document-backdrop {
+  background: rgb(29 47 67 / 29%);
+}
+
+html.dark .el-overlay.workspace-document-backdrop {
+  background: rgb(11 17 25 / 57%);
+}
+
+.business-document-drawer.el-drawer {
+  inset: var(--workspace-inset) var(--workspace-inset) var(--workspace-inset) auto;
+  height: auto;
+  border-radius: 21px;
+  --el-drawer-padding-primary: 16px;
+}
+
+.business-document-drawer .el-drawer__header {
+  margin-bottom: 6px;
+  align-items: flex-start;
+}
+
+.business-document-drawer .el-drawer__body {
+  padding-top: 4px;
+  overscroll-behavior: contain;
+}
+</style>
 
 <style scoped>
 .document-heading {
@@ -72,7 +115,7 @@ const emit = defineEmits<{ (e: 'cancel'): void }>()
 .document-kicker {
   display: block;
   margin-bottom: 4px;
-  color: var(--el-text-color-secondary);
+  color: var(--text-secondary);
   font-size: 12px;
   letter-spacing: 0.08em;
 }
@@ -90,11 +133,8 @@ h2 {
 }
 
 .document-summary {
-  margin-bottom: 18px;
-  padding: 16px 18px;
-  border: 1px solid var(--el-border-color-lighter);
-  border-radius: 8px;
-  background: var(--el-fill-color-extra-light);
+  margin-bottom: var(--workspace-gap);
+  padding: 15px;
 }
 
 :deep(.summary-grid) {
@@ -126,7 +166,7 @@ h2 {
 }
 
 :deep(.document-section) {
-  margin-top: 20px;
+  margin-top: var(--workspace-gap);
 }
 
 :deep(.document-section-title) {
@@ -149,7 +189,7 @@ h2 {
 }
 
 :deep(.document-total strong) {
-  color: var(--el-color-danger);
+  color: var(--text-primary);
   font-size: 22px;
   font-variant-numeric: tabular-nums;
 }

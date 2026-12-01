@@ -201,7 +201,15 @@ textarea {
 }
 
 .el-dialog {
+  min-width: 480px;
+  max-width: calc(100% - 2 * var(--workspace-inset));
   border-radius: var(--radius-panel);
+}
+
+@media (max-width: 760px) {
+  .el-dialog {
+    min-width: 0;
+  }
 }
 
 html.dark .el-card,
