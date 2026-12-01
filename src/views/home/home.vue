@@ -2,11 +2,27 @@
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import type { LocationQueryRaw } from 'vue-router'
+import { useMediaQuery } from '@vueuse/core'
 import { graphic, type EChartsCoreOption } from 'echarts/core'
-import { ArrowRight, Box, DataAnalysis, Goods, Refresh, ShoppingCart, Van } from '@element-plus/icons-vue'
+import {
+  ArrowRight,
+  Box,
+  Calendar,
+  DataAnalysis,
+  Goods,
+  Grid,
+  Histogram,
+  List,
+  Refresh,
+  Sell,
+  ShoppingCart,
+  Tickets,
+  Van,
+} from '@element-plus/icons-vue'
 import BaseChart from '@/components/BaseChart.vue'
 import { getDashboardOverview, type DashboardOverview } from '@/api/dashboard'
 import { formatDate } from '@/composables/useFormat'
+import useAppStore from '@/stores/app'
 import {
   ProductionDemandStatus,
   ProductionOrderStatus,
@@ -31,6 +47,8 @@ const menuLink = (view: string, query?: LocationQueryRaw) => {
   return name ? { name, query } : undefined
 }
 
+const appStore = useAppStore()
+const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
 const loading = ref(false)
 const loadError = ref(false)
 const overview = ref<DashboardOverview>({
@@ -96,45 +114,14 @@ const metrics = computed(() => [
   },
 ])
 
-const taskOption = computed<EChartsCoreOption>(() => ({
-  color: ['#245b78'],
-  tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: '{b}<br/>{c} 张' },
-  grid: { left: 16, right: 24, top: 12, bottom: 8, containLabel: true },
-  xAxis: {
-    type: 'value',
-    minInterval: 1,
-    axisLine: { show: false },
-    splitLine: { lineStyle: { color: '#dce7eb' } },
-  },
-  yAxis: {
-    type: 'category',
-    data: ['销售待发货', '采购待审批', '采购在途', '生产草稿', '生产中', '待生产需求'],
-    axisTick: { show: false },
-    axisLine: { show: false },
-  },
-  series: [
-    {
-      type: 'bar',
-      barWidth: 14,
-      itemStyle: {
-        borderRadius: [0, 4, 4, 0],
-        color: new graphic.LinearGradient(0, 0, 1, 0, [
-          { offset: 0, color: '#245b78' },
-          { offset: 1, color: '#5c8ba0' },
-        ]),
-      },
-      label: { show: true, position: 'right', color: '#475569', formatter: '{c} 张' },
-      data: [
-        overview.value.confirmedSalesOrderCount,
-        overview.value.draftPurchaseOrderCount,
-        overview.value.shippedPurchaseOrderCount,
-        overview.value.productionOrderStatusCount['0'] ?? 0,
-        overview.value.productionOrderStatusCount['2'] ?? 0,
-        overview.value.pendingProductionDemandCount,
-      ],
-    },
-  ],
-}))
+const taskCounts = computed(() => [
+  { name: '待生产需求', value: overview.value.pendingProductionDemandCount },
+  { name: '生产中', value: overview.value.productionOrderStatusCount['2'] ?? 0 },
+  { name: '生产草稿', value: overview.value.productionOrderStatusCount['0'] ?? 0 },
+  { name: '采购在途', value: overview.value.shippedPurchaseOrderCount },
+  { name: '采购待审批', value: overview.value.draftPurchaseOrderCount },
+  { name: '销售待发货', value: overview.value.confirmedSalesOrderCount },
+])
 
 const productionStatus = computed(() =>
   Object.entries(overview.value.productionOrderStatusCount).map(([code, value]) => ({
@@ -143,21 +130,57 @@ const productionStatus = computed(() =>
   })),
 )
 
-const productionOption = computed<EChartsCoreOption>(() => ({
-  color: ['#afc0c7', '#245b78', '#d99a2b', '#27845f', '#b85c58'],
-  tooltip: { trigger: 'item', formatter: '{b}<br/>{c} 张（{d}%）' },
-  legend: { bottom: 0, itemWidth: 10, itemHeight: 10, textStyle: { color: '#64748b' } },
-  series: [
-    {
-      type: 'pie',
-      radius: ['48%', '70%'],
-      center: ['50%', '43%'],
-      itemStyle: { borderColor: '#fff', borderWidth: 2 },
-      label: { formatter: '{b}\n{c}', color: '#49606d' },
-      data: productionStatus.value,
+function countChart(items: { name: string; value: number }[], emphasize = false): EChartsCoreOption {
+  const dark = appStore.themeMode === 'dark'
+  const captionColor = dark ? '#b1bfce' : '#526377'
+  const barColor = emphasize ? (dark ? '#7da9cd' : '#315e82') : dark ? '#8196aa' : '#778a9d'
+
+  return {
+    animation: !reduceMotion.value,
+    grid: { left: 4, right: 29, top: 5, bottom: 6, containLabel: true },
+    tooltip: {
+      trigger: 'item',
+      formatter: '{b}：{c} 张',
+      borderWidth: 0,
+      backgroundColor: dark ? '#303b47' : '#f3f6fa',
+      textStyle: { color: dark ? '#edf2f7' : '#202a36' },
+      extraCssText: 'box-shadow: none;',
     },
-  ],
-}))
+    xAxis: { type: 'value', show: false },
+    yAxis: {
+      type: 'category',
+      inverse: true,
+      data: items.map(({ name }) => name),
+      axisTick: { show: false },
+      axisLine: { show: false },
+      axisLabel: { color: captionColor },
+    },
+    series: [
+      {
+        type: 'bar',
+        barWidth: 14,
+        itemStyle: {
+          borderRadius: [0, 4, 4, 0],
+          color: emphasize
+            ? new graphic.LinearGradient(0, 0, 1, 0, [
+                { offset: 0, color: barColor },
+                { offset: 1, color: dark ? '#a9cbe2' : '#5c8ba0' },
+              ])
+            : barColor,
+        },
+        label: { show: true, position: 'right', color: captionColor },
+        data: items.map(({ value }) => value),
+      },
+    ],
+  }
+}
+
+function chartSummary(items: { name: string; value: number }[]) {
+  return items.map(({ name, value }) => `${name} ${value.toLocaleString()} 张`).join('，')
+}
+
+const taskOption = computed(() => countChart(taskCounts.value, true))
+const productionOption = computed(() => countChart(productionStatus.value))
 
 const productionEmpty = computed(() => productionStatus.value.every((item) => item.value === 0))
 
@@ -167,21 +190,32 @@ const compositionStatus = computed(() => [
   { name: '销售待发货', value: overview.value.confirmedSalesOrderCount },
 ])
 
-const compositionOption = computed<EChartsCoreOption>(() => ({
-  color: ['#afc0c7', '#d99a2b', '#27845f'],
-  tooltip: { trigger: 'item', formatter: '{b}<br/>{c} 张（{d}%）' },
-  legend: { bottom: 0, itemWidth: 10, itemHeight: 10, textStyle: { color: '#64748b' } },
-  series: [
-    {
-      type: 'pie',
-      radius: ['48%', '70%'],
-      center: ['50%', '43%'],
-      itemStyle: { borderColor: '#fff', borderWidth: 2 },
-      label: { formatter: '{b}\n{c}', color: '#49606d' },
-      data: compositionStatus.value,
+const compositionOption = computed<EChartsCoreOption>(() => {
+  const dark = appStore.themeMode === 'dark'
+  return {
+    animation: !reduceMotion.value,
+    color: ['#afc0c7', '#d99a2b', '#27845f'],
+    tooltip: {
+      trigger: 'item',
+      formatter: '{b}<br/>{c} 张（{d}%）',
+      borderWidth: 0,
+      backgroundColor: dark ? '#303b47' : '#f3f6fa',
+      textStyle: { color: dark ? '#edf2f7' : '#202a36' },
+      extraCssText: 'box-shadow: none;',
     },
-  ],
-}))
+    legend: { bottom: 0, itemWidth: 10, itemHeight: 10, textStyle: { color: '#64748b' } },
+    series: [
+      {
+        type: 'pie',
+        radius: ['48%', '70%'],
+        center: ['50%', '43%'],
+        itemStyle: { borderColor: dark ? '#232a34' : '#fff', borderWidth: 2 },
+        label: { formatter: '{b}\n{c}', color: dark ? '#b1bfce' : '#49606d' },
+        data: compositionStatus.value,
+      },
+    ],
+  }
+})
 
 const compositionEmpty = computed(() => compositionStatus.value.every((item) => item.value === 0))
 
@@ -189,52 +223,56 @@ const productionCompletion = computed(() => {
   const counts = overview.value.productionOrderStatusCount
   const total = Object.values(counts).reduce((sum, value) => sum + value, 0)
   const completed = counts['3'] ?? 0
-  return {
-    total,
-    completed,
-    rate: total ? Math.round((completed / total) * 100) : 0,
-  }
+  return { total, completed, rate: total ? Math.round((completed / total) * 100) : 0 }
 })
 
-const progressOption = computed<EChartsCoreOption>(() => ({
-  tooltip: {
-    trigger: 'item',
-    formatter: `已完成 ${productionCompletion.value.completed} 张，共 ${productionCompletion.value.total} 张生产订单`,
-  },
-  series: [
-    {
-      type: 'gauge',
-      startAngle: 210,
-      endAngle: -30,
-      min: 0,
-      max: 100,
-      radius: '92%',
-      center: ['50%', '56%'],
-      progress: { show: true, width: 12, roundCap: true, itemStyle: { color: '#245b78' } },
-      axisLine: { roundCap: true, lineStyle: { width: 12, color: [[1, '#e6f1f4']] } },
-      axisTick: { show: false },
-      splitLine: { show: false },
-      axisLabel: { show: false },
-      pointer: { show: false },
-      anchor: { show: false },
-      title: { show: true, offsetCenter: [0, '38%'], color: '#6f7f89', fontSize: 11 },
-      detail: {
-        valueAnimation: true,
-        offsetCenter: [0, '2%'],
-        color: '#162631',
-        fontSize: 26,
-        fontWeight: 700,
-        formatter: '{value}%',
-      },
-      data: [
-        {
-          value: productionCompletion.value.rate,
-          name: `已完成 ${productionCompletion.value.completed} / 共 ${productionCompletion.value.total} 张`,
-        },
-      ],
+const progressOption = computed<EChartsCoreOption>(() => {
+  const dark = appStore.themeMode === 'dark'
+  return {
+    animation: !reduceMotion.value,
+    tooltip: {
+      trigger: 'item',
+      formatter: `已完成 ${productionCompletion.value.completed} 张，共 ${productionCompletion.value.total} 张生产订单`,
+      borderWidth: 0,
+      backgroundColor: dark ? '#303b47' : '#f3f6fa',
+      textStyle: { color: dark ? '#edf2f7' : '#202a36' },
+      extraCssText: 'box-shadow: none;',
     },
-  ],
-}))
+    series: [
+      {
+        type: 'gauge',
+        startAngle: 210,
+        endAngle: -30,
+        min: 0,
+        max: 100,
+        radius: '92%',
+        center: ['50%', '56%'],
+        progress: { show: true, width: 12, roundCap: true, itemStyle: { color: '#245b78' } },
+        axisLine: { roundCap: true, lineStyle: { width: 12, color: [[1, dark ? '#2e3845' : '#e6f1f4']] } },
+        axisTick: { show: false },
+        splitLine: { show: false },
+        axisLabel: { show: false },
+        pointer: { show: false },
+        anchor: { show: false },
+        title: { show: true, offsetCenter: [0, '38%'], color: '#6f7f89', fontSize: 11 },
+        detail: {
+          valueAnimation: !reduceMotion.value,
+          offsetCenter: [0, '2%'],
+          color: dark ? '#ececec' : '#162631',
+          fontSize: 26,
+          fontWeight: 700,
+          formatter: '{value}%',
+        },
+        data: [
+          {
+            value: productionCompletion.value.rate,
+            name: `已完成 ${productionCompletion.value.completed} / 共 ${productionCompletion.value.total} 张`,
+          },
+        ],
+      },
+    ],
+  }
+})
 
 const syncStatus = computed(() => {
   if (loadError.value) return '同步异常'
@@ -292,6 +330,8 @@ const recentOrders = computed(() =>
       time: row.plannedStartTime ?? '',
       to: menuLink(views.productionOrder, { productionOrderNo: row.productionOrderNo }),
       tone: 'production',
+      kind: '生产',
+      icon: Box,
     })),
     ...(overview.value.recentPurchaseOrders ?? []).map((row) => ({
       id: `purchase-${row.id}`,
@@ -300,6 +340,8 @@ const recentOrders = computed(() =>
       time: row.orderDate ?? '',
       to: menuLink(views.purchaseOrder, { purchaseOrderNo: row.purchaseOrderNo }),
       tone: 'purchase',
+      kind: '采购',
+      icon: ShoppingCart,
     })),
     ...(overview.value.recentSalesOrders ?? []).map((row) => ({
       id: `sales-${row.id}`,
@@ -308,6 +350,8 @@ const recentOrders = computed(() =>
       time: (row.orderDate as unknown as string) ?? '',
       to: menuLink(views.salesOrder, { orderNo: row.orderNo }),
       tone: 'sales',
+      kind: '销售',
+      icon: Sell,
     })),
   ]
     .sort((a, b) => b.time.localeCompare(a.time))
@@ -319,15 +363,17 @@ onMounted(loadData)
 
 <template>
   <div class="home-container" v-loading="loading">
-    <section class="welcome-panel" :class="{ 'is-warning': loadError }">
+    <section class="welcome-panel">
       <div>
-        <p class="eyebrow">ORIGIN ERP / 业务工作台</p>
         <h1>今日业务概览</h1>
-        <p class="welcome-date">{{ today }} · 数据来自当前业务单据</p>
+        <p class="welcome-date">
+          <el-icon aria-hidden="true"><Calendar /></el-icon>
+          {{ today }}
+        </p>
       </div>
       <div class="welcome-actions">
         <span class="sync-status">
-          <i :class="{ 'is-warning': loadError }" />
+          <i :class="{ 'is-warning': loadError }" aria-hidden="true" />
           {{ syncStatus }}
         </span>
         <el-button :icon="Refresh" :loading="loading" @click="loadData">刷新数据</el-button>
@@ -351,7 +397,7 @@ onMounted(loadData)
         class="metric-card"
         :class="{ 'is-actionable': metric.value > 0 }"
       >
-        <span class="metric-icon" :class="`metric-icon--${metric.tone}`">
+        <span class="metric-icon" :class="`metric-icon--${metric.tone}`" aria-hidden="true">
           <component :is="metric.icon" />
         </span>
         <span class="metric-content">
@@ -359,7 +405,7 @@ onMounted(loadData)
           <strong>{{ metric.value.toLocaleString() }}</strong>
           <em>{{ metric.note }}</em>
         </span>
-        <el-icon v-if="metric.to" class="metric-card-arrow">
+        <el-icon v-if="metric.to" class="metric-card-arrow" aria-hidden="true">
           <ArrowRight />
         </el-icon>
       </component>
@@ -369,24 +415,28 @@ onMounted(loadData)
       <el-card class="dashboard-card" shadow="never">
         <template #header>
           <div class="card-heading">
+            <span class="dashboard-icon" aria-hidden="true"><List /></span>
             <div>
-              <strong>核心业务待办</strong>
-              <span>需要继续处理的生产、采购与销售单据</span>
+              <h2>核心业务待办</h2>
+              <p>需要继续处理的生产、采购与销售单据</p>
             </div>
           </div>
         </template>
-        <BaseChart :option="taskOption" :loading="loading" />
+        <BaseChart role="img" :aria-label="chartSummary(taskCounts)" :option="taskOption" :loading="loading" />
       </el-card>
       <el-card class="dashboard-card" shadow="never">
         <template #header>
           <div class="card-heading">
+            <span class="dashboard-icon" aria-hidden="true"><Histogram /></span>
             <div>
-              <strong>生产订单状态</strong>
-              <span>全部生产订单的流程分布</span>
+              <h2>生产订单状态</h2>
+              <p>全部生产订单的流程分布</p>
             </div>
           </div>
         </template>
         <BaseChart
+          role="img"
+          :aria-label="productionEmpty ? '暂无生产订单' : chartSummary(productionStatus)"
           :option="productionOption"
           :loading="loading"
           :empty="productionEmpty && !loading"
@@ -399,13 +449,16 @@ onMounted(loadData)
       <el-card class="dashboard-card" shadow="never">
         <template #header>
           <div class="card-heading">
+            <span class="dashboard-icon" aria-hidden="true"><Sell /></span>
             <div>
-              <strong>在办订单构成</strong>
-              <span>采购草稿、在途与销售待发货单据</span>
+              <h2>在办订单构成</h2>
+              <p>采购草稿、在途与销售待发货单据</p>
             </div>
           </div>
         </template>
         <BaseChart
+          role="img"
+          :aria-label="compositionEmpty ? '暂无在办订单' : chartSummary(compositionStatus)"
           :option="compositionOption"
           :loading="loading"
           :empty="compositionEmpty && !loading"
@@ -415,13 +468,14 @@ onMounted(loadData)
       <el-card class="dashboard-card" shadow="never">
         <template #header>
           <div class="card-heading">
+            <span class="dashboard-icon" aria-hidden="true"><Calendar /></span>
             <div>
-              <strong>生产履约进度</strong>
-              <span>生产订单已完成比例</span>
+              <h2>生产履约进度</h2>
+              <p>生产订单已完成比例</p>
             </div>
           </div>
         </template>
-        <BaseChart :option="progressOption" :loading="loading" />
+        <BaseChart role="img" aria-label="生产订单已完成比例" :option="progressOption" :loading="loading" />
       </el-card>
     </section>
 
@@ -429,9 +483,10 @@ onMounted(loadData)
       <el-card class="dashboard-card" shadow="never">
         <template #header>
           <div class="card-heading">
+            <span class="dashboard-icon" aria-hidden="true"><Tickets /></span>
             <div>
-              <strong>最近业务单据</strong>
-              <span>最新生产订单与采购订单</span>
+              <h2>最近业务单据</h2>
+              <p>近期生产、采购和销售订单</p>
             </div>
           </div>
         </template>
@@ -443,10 +498,12 @@ onMounted(loadData)
             :to="item.to"
             class="order-item"
           >
-            <i :class="`is-${item.tone}`" />
-            <span>
+            <span class="dashboard-icon order-icon" :data-tone="item.tone" aria-hidden="true">
+              <component :is="item.icon" />
+            </span>
+            <span class="order-copy">
               <strong>{{ item.title }}</strong>
-              <small>{{ item.detail }}</small>
+              <small>{{ item.kind }} · {{ item.detail }}</small>
             </span>
             <time>{{ formatDate.DateTime(item.time) }}</time>
           </component>
@@ -456,15 +513,16 @@ onMounted(loadData)
       <el-card class="dashboard-card" shadow="never">
         <template #header>
           <div class="card-heading">
+            <span class="dashboard-icon" aria-hidden="true"><Grid /></span>
             <div>
-              <strong>常用入口</strong>
-              <span>进入日常业务处理页面</span>
+              <h2>常用入口</h2>
+              <p>进入日常业务处理页面</p>
             </div>
           </div>
         </template>
         <div v-if="quickLinks.length" class="quick-links">
           <RouterLink v-for="link in quickLinks" :key="link.title" :to="link.to" class="quick-link">
-            <span>
+            <span aria-hidden="true">
               <component :is="link.icon" />
             </span>
             <div>
@@ -484,76 +542,44 @@ onMounted(loadData)
   min-height: 100%;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--workspace-gap);
 }
 
 .welcome-panel {
-  position: relative;
-  min-height: 128px;
-  padding: 24px 28px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
-  overflow: hidden;
-  border: 1px solid rgb(255 255 255 / 10%);
-  border-radius: 14px;
-  color: #fff;
-  background: linear-gradient(118deg, #18384b 0%, #245b78 72%, #2f7084 100%);
-  box-shadow: 0 12px 28px rgb(21 66 86 / 14%);
-}
-
-.welcome-panel::after {
-  content: '';
-  position: absolute;
-  width: 280px;
-  height: 280px;
-  right: -90px;
-  bottom: -190px;
-  border: 1px solid rgb(255 255 255 / 12%);
-  border-radius: 50%;
-  pointer-events: none;
-}
-
-.welcome-panel.is-warning {
-  background: linear-gradient(118deg, #18384b 0%, #245b78 64%, #6e5b32 100%);
-}
-
-.eyebrow {
-  margin: 0 0 5px;
-  color: #f2c16a;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 1.2px;
+  gap: 14px;
+  padding: 8px 1px 5px;
 }
 
 h1 {
-  margin: 0;
-  color: #fff;
-  font-size: 26px;
+  color: var(--text-primary);
+  font-size: clamp(1.35rem, 1.2rem + 0.8vw, 2rem);
   font-weight: 700;
 }
 
 .welcome-date {
-  margin: 5px 0 0;
-  color: rgb(255 255 255 / 70%);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 4px;
+  color: var(--text-secondary);
   font-size: 12px;
 }
 
-.welcome-actions {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: flex-end;
-  flex-direction: column;
-  gap: 14px;
-}
-
+.welcome-actions,
 .sync-status {
   display: flex;
   align-items: center;
-  gap: 7px;
-  color: rgb(255 255 255 / 76%);
+  gap: 9px;
+}
+
+.sync-status {
+  padding: 5px 8px;
+  border-radius: 999px;
+  color: var(--text-secondary);
+  background: var(--surface-soft);
   font-size: 12px;
 }
 
@@ -561,30 +587,17 @@ h1 {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #70c89b;
+  background: var(--el-color-success);
 }
 
 .sync-status i.is-warning {
-  background: #f2c16a;
-}
-
-.welcome-panel :deep(.el-button) {
-  color: #fff;
-  border-color: rgb(255 255 255 / 34%);
-  background: rgb(255 255 255 / 10%);
-}
-
-.welcome-panel :deep(.el-button:hover),
-.welcome-panel :deep(.el-button:focus-visible) {
-  color: #18384b;
-  border-color: #fff;
-  background: #fff;
+  background: var(--el-color-warning);
 }
 
 .metric-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
+  gap: var(--workspace-gap);
 }
 
 .metric-card {
@@ -595,33 +608,23 @@ h1 {
   display: flex;
   align-items: center;
   gap: 12px;
-  border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border: 0;
+  border-radius: var(--radius-panel);
   background: var(--panel-background);
   color: inherit;
   text-decoration: none;
   box-shadow: var(--shadow-panel);
-  transition:
-    border-color 0.15s,
-    transform 0.15s,
-    box-shadow 0.15s;
 }
 
-a.metric-card:hover {
-  border-color: #9db8c5;
-  transform: translateY(-2px);
-  box-shadow: 0 8px 18px rgb(31 75 95 / 10%);
-}
-
-.metric-card.is-actionable {
-  border-color: #c2d6dd;
+.metric-card:hover {
+  background: color-mix(in srgb, var(--panel-background) 70%, var(--surface-soft));
 }
 
 .metric-card-arrow {
   position: absolute;
   top: 16px;
   right: 16px;
-  color: #9aadb6;
+  color: var(--text-secondary);
   font-size: 14px;
 }
 
@@ -678,7 +681,7 @@ a.metric-card:hover {
 }
 
 .metric-card.is-actionable .metric-content strong {
-  color: var(--color-primary);
+  color: var(--text-primary);
 }
 
 .metric-content em {
@@ -692,7 +695,7 @@ a.metric-card:hover {
 .lower-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.65fr);
-  gap: 14px;
+  gap: var(--workspace-gap);
 }
 
 .lower-grid {
@@ -700,33 +703,56 @@ a.metric-card:hover {
 }
 
 .dashboard-card {
-  border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border: 0;
+  border-radius: var(--radius-panel);
   background: var(--panel-background);
   box-shadow: var(--shadow-panel);
 }
 
 .dashboard-card :deep(.el-card__header) {
-  padding: 15px 18px;
-  border-bottom: 1px solid var(--border-color);
+  padding: 15px 18px 2px;
+  border-bottom: 0;
 }
 
 .dashboard-card :deep(.el-card__body) {
   padding: 14px 18px;
 }
 
-.card-heading > div {
+.card-heading {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.dashboard-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-control);
+  color: var(--text-secondary);
+  background: var(--surface-soft);
+}
+
+.dashboard-icon > svg {
+  width: 17px;
+  height: 17px;
+}
+
+.card-heading > div {
+  min-width: 0;
+  display: grid;
   gap: 2px;
 }
 
-.card-heading strong {
+.card-heading h2 {
   color: var(--text-primary);
   font-size: 15px;
+  font-weight: 650;
 }
 
-.card-heading span {
+.card-heading p {
   color: var(--text-secondary);
   font-size: 12px;
 }
@@ -750,35 +776,46 @@ a.metric-card:hover {
 .order-list {
   display: flex;
   flex-direction: column;
+  gap: 5px;
 }
 
 .order-item {
   min-height: 58px;
   display: grid;
-  grid-template-columns: 8px minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 11px;
-  border-bottom: 1px solid var(--border-color);
+  padding-inline: 10px;
+  border-radius: var(--radius-control);
+  background: var(--surface-soft);
   color: inherit;
   text-decoration: none;
 }
 
-.order-item:last-child {
-  border-bottom: 0;
+.order-item:hover {
+  background: var(--button-hover);
 }
 
-.order-item > i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--color-primary);
+.order-icon {
+  width: 30px;
+  height: 30px;
+  color: var(--el-color-primary);
+  background: color-mix(in srgb, currentColor 12%, var(--panel-background));
 }
 
-.order-item > i.is-purchase {
-  background: #d97706;
+:global(html.dark .home-container .order-icon[data-tone='production']) {
+  color: var(--el-color-primary-light-5);
 }
 
-.order-item > span {
+.order-icon[data-tone='purchase'] {
+  color: var(--status-warning-text);
+}
+
+.order-icon[data-tone='sales'] {
+  color: var(--status-success-text);
+}
+
+.order-copy {
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -809,15 +846,14 @@ a.metric-card:hover {
   display: flex;
   align-items: center;
   gap: 10px;
-  border: 1px solid var(--border-color);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
+  background: var(--surface-soft);
   color: inherit;
   text-decoration: none;
 }
 
 .quick-link:hover {
-  border-color: #9db8c5;
-  background: var(--page-background);
+  background: var(--button-hover);
 }
 
 .quick-link > span {
@@ -871,7 +907,7 @@ a.metric-card:hover {
   }
 
   .order-item {
-    grid-template-columns: 8px 1fr;
+    grid-template-columns: auto minmax(0, 1fr);
   }
 
   .order-item time {

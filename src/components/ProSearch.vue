@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { Search } from "@element-plus/icons-vue";
-import { el } from "element-plus/es/locale/index.mjs";
+import { Refresh, Search } from '@element-plus/icons-vue'
 
 const emit = defineEmits<{
   (e: 'search'): void
@@ -14,13 +13,13 @@ const emit = defineEmits<{
       <slot />
     </div>
     <div class="pro-search__actions">
-      <el-button type="primary" @click="emit('search')">
+      <el-button type="primary" plain @click="emit('search')">
         <template #icon>
           <Search />
         </template>
         查询
       </el-button>
-      <el-button type="normal" @click="emit('reset')">
+      <el-button @click="emit('reset')">
         <template #icon>
           <Refresh />
         </template>
@@ -32,16 +31,15 @@ const emit = defineEmits<{
 
 <style scoped>
 .pro-search {
-  height: 100%;
   width: 100%;
   min-height: 56px;
   padding: 10px 14px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   background: var(--panel-background);
-  border-radius: 6px;
-  border: 1px solid var(--border-color);
+  border-radius: var(--radius-panel);
   box-shadow: var(--shadow-panel);
   box-sizing: border-box;
 

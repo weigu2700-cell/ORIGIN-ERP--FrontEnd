@@ -22,10 +22,13 @@ const props = withDefaults(
     pageSize: number
     pageSizes?: number[]
     showSelection?: boolean
+    label?: string
+    loading?: boolean
   }>(),
   {
     pageSizes: () => [10, 20, 50, 100],
     showSelection: true,
+    label: '业务数据表格',
   },
 )
 
@@ -58,24 +61,22 @@ const tableColumns = computed(() => {
   return cols
 })
 
-// el-table 的 height 只接受明确的数字/px 值，字符串百分比会失效导致内容把分页器挤出
-// 用 ResizeObserver 动态测量容器高度，减去分页器(46px)与间距(8px)后传给表格
-const containerRef = ref<HTMLElement>()
-const tableHeight = ref(100)
+// 分页器可能换行，测量表格区域自身的可用高度。
+const regionRef = ref<HTMLElement>()
+const tableHeight = ref<number>()
 
 let resizeObserver: ResizeObserver | null = null
 
 const updateTableHeight = () => {
-  const el = containerRef.value
-  if (!el) return
-  tableHeight.value = Math.max(el.clientHeight - 54, 100)
+  const availableHeight = regionRef.value?.clientHeight ?? 0
+  tableHeight.value = availableHeight > 0 ? availableHeight : undefined
 }
 
 onMounted(() => {
   updateTableHeight()
   if (typeof ResizeObserver !== 'undefined') {
     resizeObserver = new ResizeObserver(updateTableHeight)
-    if (containerRef.value) resizeObserver.observe(containerRef.value)
+    if (regionRef.value) resizeObserver.observe(regionRef.value)
   }
 })
 
@@ -83,34 +84,45 @@ onBeforeUnmount(() => resizeObserver?.disconnect())
 </script>
 
 <template>
-  <div ref="containerRef" class="pro-table-container">
-    <el-table
-      ref="tableRef"
-      :data="props.data"
-      :max-height="tableHeight"
-      style="width: 100%"
-      class="pro-table round"
-      @selection-change="handleSelectionChange"
-      @row-dblclick="(row: T) => emit('rowDblclick', row)"
+  <div class="pro-table-container workspace-panel">
+    <div
+      ref="regionRef"
+      v-loading="props.loading"
+      class="table-region"
+      role="region"
+      :aria-label="props.label"
+      :aria-busy="props.loading || undefined"
+      tabindex="0"
     >
-      <el-table-column v-if="props.showSelection" type="selection" width="55" />
-      <el-table-column
-        v-for="column in tableColumns"
-        :key="column.prop"
-        :prop="column.prop"
-        :label="column.label"
-        :width="column.width"
-        :min-width="column.minWidth"
-        :sortable="column.sortable"
-        :fixed="column.fixed"
-        :align="column.align"
-        show-overflow-tooltip
+      <el-table
+        ref="tableRef"
+        :data="props.data"
+        :max-height="tableHeight"
+        style="width: 100%"
+        class="pro-table"
+        stripe
+        @selection-change="handleSelectionChange"
+        @row-dblclick="(row: T) => emit('rowDblclick', row)"
       >
-        <template v-if="column.slot && $slots[column.slot]" #default="{ row }">
-          <slot :name="column.slot" :row="row" />
-        </template>
-      </el-table-column>
-    </el-table>
+        <el-table-column v-if="props.showSelection" type="selection" width="55" />
+        <el-table-column
+          v-for="column in tableColumns"
+          :key="column.prop"
+          :prop="column.prop"
+          :label="column.label"
+          :width="column.width"
+          :min-width="column.minWidth"
+          :sortable="column.sortable"
+          :fixed="column.fixed"
+          :align="column.align"
+          show-overflow-tooltip
+        >
+          <template v-if="column.slot && $slots[column.slot]" #default="{ row }">
+            <slot :name="column.slot" :row="row" />
+          </template>
+        </el-table-column>
+      </el-table>
+    </div>
     <ProPagination
       :total="props.total"
       :page="props.page"
@@ -128,12 +140,43 @@ onBeforeUnmount(() => resizeObserver?.disconnect())
   height: 100%;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  min-height: 0;
+  padding: 8px 9px 0;
+}
 
-  .pro-table {
-    flex: 1;
-    border: 1px solid var(--border-color);
-    box-shadow: var(--shadow-panel);
-  }
+.table-region {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  border-radius: var(--radius-control);
+}
+
+.table-region:focus-visible {
+  outline: 2px solid var(--el-color-primary);
+  outline-offset: -2px;
+}
+
+.pro-table {
+  --el-table-border-color: transparent;
+  --el-table-bg-color: var(--panel-background);
+  --el-table-tr-bg-color: var(--panel-background);
+  --el-table-header-bg-color: var(--surface-soft);
+  --el-fill-color-lighter: var(--table-stripe);
+}
+
+.pro-table :deep(.el-table__inner-wrapper::before) {
+  display: none;
+}
+
+.pro-table :deep(.el-table__cell) {
+  border-bottom: 0;
+}
+
+.pro-table :deep(th.el-table__cell:first-child) {
+  border-radius: var(--radius-control) 0 0 var(--radius-control);
+}
+
+.pro-table :deep(th.el-table__cell:last-child) {
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
 }
 </style>

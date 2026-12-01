@@ -1,14 +1,17 @@
 <script setup lang="ts">
-withDefaults(defineProps<{
-  visible: boolean
-  title?: string
-  width?: string
-  loading?: boolean
-}>(), {
-  title: '',
-  width: '520px',
-  loading: false,
-})
+withDefaults(
+  defineProps<{
+    visible: boolean
+    title?: string
+    width?: string
+    loading?: boolean
+  }>(),
+  {
+    title: '',
+    width: '520px',
+    loading: false,
+  },
+)
 
 const emit = defineEmits<{
   (e: 'cancel'): void
@@ -25,10 +28,9 @@ const handleClose = () => emit('cancel')
     :width="width"
     :close-on-click-modal="false"
     align-center
-    v-loading="loading"
     @close="handleClose"
   >
-    <slot />
+    <div v-loading="loading" :aria-busy="loading || undefined"><slot /></div>
     <template #footer>
       <slot name="footer">
         <el-button @click="handleClose">取消</el-button>

@@ -15,12 +15,12 @@ describe('PageHeader', () => {
     expect(wrapper.get('h1').text()).toBe('物料管理')
     expect(wrapper.text()).toContain('维护物料资料')
     expect(wrapper.text()).toContain('共 12 条')
-    expect(wrapper.get('.list-page-header__search input').attributes('aria-label')).toBe('物料编码')
-    expect(wrapper.get('.list-page-header__toolbar').text()).toBe('新增')
+    expect(wrapper.get('input').attributes('aria-label')).toBe('物料编码')
+    expect(wrapper.get('button').text()).toBe('新增')
   })
 
   it('不渲染空的控件行', () => {
     const wrapper = mount(PageHeader, { props: { title: '采购入库' } })
-    expect(wrapper.find('.list-page-header__controls').exists()).toBe(false)
+    expect(wrapper.find('.control-row').exists()).toBe(false)
   })
 })

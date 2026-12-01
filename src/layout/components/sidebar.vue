@@ -4,7 +4,6 @@ import { useRouter } from 'vue-router'
 import { computed } from 'vue'
 import SidebarItems from './sidebarItems.vue'
 import type { MenuItem } from '@/types/system/menu.ts'
-import useAppStore from '@/stores/app.ts'
 
 defineOptions({ name: 'AppSidebar' })
 
@@ -12,6 +11,7 @@ const props = withDefaults(
   defineProps<{
     menus?: MenuItem[]
     depth?: number
+    compact?: boolean
   }>(),
   {
     depth: 0,
@@ -19,7 +19,6 @@ const props = withDefaults(
 )
 
 const router = useRouter()
-const appStore = useAppStore()
 const permissionStore = usePermissionStore()
 
 const filterVisibleMenus = (menus: MenuItem[]): MenuItem[] =>
@@ -41,15 +40,18 @@ const menuList = computed<MenuItem[]>(() => {
   if (!workbench) return menus
   return [workbench, ...menus.slice(0, workbenchIndex), ...menus.slice(workbenchIndex + 1)]
 })
-
-// 所有子菜单共享根菜单的折叠上下文，弹出层保留完整行布局。
-const shouldCollapse = computed(() => appStore.isFold)
 </script>
 
 <template>
   <el-scrollbar class="sidebar-scrollbar">
-    <el-menu class="erp-menu" :default-active="router.currentRoute.value.path" router :collapse="shouldCollapse">
-      <SidebarItems :menus="menuList" :compact="shouldCollapse" />
+    <el-menu
+      class="erp-menu"
+      aria-label="业务菜单"
+      :default-active="router.currentRoute.value.path"
+      router
+      :collapse="props.compact"
+    >
+      <SidebarItems :menus="menuList" :compact="props.compact" />
     </el-menu>
   </el-scrollbar>
 </template>
@@ -58,42 +60,42 @@ const shouldCollapse = computed(() => appStore.isFold)
 .sidebar-scrollbar {
   flex: 1;
   min-height: 0;
-  background: var(--menu-surface);
 }
 
 .erp-menu,
 .erp-menu-popper {
-  --el-menu-bg-color: var(--menu-surface);
-  --el-menu-text-color: var(--menu-text);
-  --el-menu-active-color: var(--menu-brand-text);
-  --el-menu-hover-bg-color: var(--menu-hover);
-  --el-menu-item-height: 42px;
-  --el-menu-sub-item-height: 40px;
-  --el-menu-base-level-padding: 16px;
+  --el-menu-bg-color: transparent;
+  --el-menu-text-color: var(--text-secondary);
+  --el-menu-active-color: var(--text-primary);
+  --el-menu-hover-bg-color: var(--button-hover);
+  --el-menu-item-height: 39px;
+  --el-menu-sub-item-height: 37px;
+  --el-menu-base-level-padding: 10px;
 }
 
 .erp-menu,
 .erp-menu .el-menu {
-  border-right: none;
+  border-right: 0;
 }
 
 .erp-menu .el-menu-item,
 .erp-menu .el-sub-menu__title,
 .erp-menu-popper .el-menu-item,
 .erp-menu-popper .el-sub-menu__title {
+  margin-block: 2px;
+  border-radius: var(--radius-control);
   font-size: 13px;
-  border-radius: 0;
 }
 
 .erp-menu .el-menu-item.is-active,
 .erp-menu-popper .el-menu-item.is-active {
-  background: var(--menu-active-bg);
-  box-shadow: inset 3px 0 0 var(--color-accent);
-  color: var(--menu-brand-text);
+  background: color-mix(in srgb, var(--el-color-primary) 12%, var(--surface-soft));
+  color: var(--text-primary);
+  font-weight: 650;
 }
 
 .erp-menu .el-sub-menu.is-active > .el-sub-menu__title {
-  color: var(--menu-brand-text);
+  color: var(--text-primary);
 }
 
 .erp-menu .menu-icon,
@@ -106,13 +108,13 @@ const shouldCollapse = computed(() => appStore.isFold)
 }
 
 .erp-menu.el-menu--collapse {
-  width: var(--aside-collapse-width);
+  width: 100%;
 }
 
 .erp-menu.el-menu--collapse > .el-menu-item .el-menu-tooltip__trigger,
 .erp-menu.el-menu--collapse > .el-menu-item,
 .erp-menu.el-menu--collapse > .el-sub-menu > .el-sub-menu__title {
-  height: 58px;
+  height: 56px;
   padding: 0 !important;
   flex-direction: column;
   justify-content: center;
@@ -120,9 +122,8 @@ const shouldCollapse = computed(() => appStore.isFold)
   line-height: normal;
 }
 
-.erp-menu.el-menu--collapse .el-menu-item.is-active,
 .erp-menu.el-menu--collapse .el-sub-menu.is-active > .el-sub-menu__title {
-  box-shadow: inset 0 -3px 0 var(--color-accent);
+  background: var(--surface-soft);
 }
 
 .erp-menu.el-menu--collapse .menu-icon {
@@ -131,7 +132,7 @@ const shouldCollapse = computed(() => appStore.isFold)
 
 .erp-menu.el-menu--collapse .compact-label {
   display: block;
-  width: 56px;
+  width: 100%;
   overflow: hidden;
   font-size: 11px;
   line-height: 16px;
@@ -141,8 +142,9 @@ const shouldCollapse = computed(() => appStore.isFold)
 }
 
 .erp-menu-popper .el-menu--popup {
+  --el-menu-bg-color: var(--panel-background);
   min-width: 180px;
-  padding: 4px 0;
-  border-radius: 3px;
+  padding: 4px;
+  border-radius: var(--radius-control);
 }
 </style>

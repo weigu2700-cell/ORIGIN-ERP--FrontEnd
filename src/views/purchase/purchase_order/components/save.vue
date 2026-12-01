@@ -76,7 +76,7 @@ const submit = async () => {
   >
     <el-form ref="formRef" :model="form" :rules="rules" label-width="110px">
       <el-row :gutter="18">
-        <el-col :span="12">
+        <el-col :span="12" :xs="24">
           <el-form-item label="采购需求" prop="purchaseDemandId">
             <PurchaseDemandRefer
               v-model="form.purchaseDemandId"
@@ -85,19 +85,19 @@ const submit = async () => {
             />
           </el-form-item>
         </el-col>
-        <el-col :span="12">
+        <el-col :span="12" :xs="24">
           <el-form-item label="物料" prop="materialId">
             <MaterialRefer v-model="form.materialId" :display-text="row?.materialName" />
           </el-form-item>
         </el-col>
       </el-row>
       <el-row :gutter="18">
-        <el-col :span="12">
+        <el-col :span="12" :xs="24">
           <el-form-item label="供应商" prop="supplierId">
             <SupplierRefer v-model="form.supplierId" :display-text="mode === 'edit' ? row?.supplierName : undefined" />
           </el-form-item>
         </el-col>
-        <el-col :span="12">
+        <el-col :span="12" :xs="24">
           <el-form-item label="预计交货" prop="expectedDeliveryDate">
             <el-date-picker
               v-model="form.expectedDeliveryDate"
@@ -109,12 +109,12 @@ const submit = async () => {
         </el-col>
       </el-row>
       <el-row :gutter="18">
-        <el-col :span="12">
+        <el-col :span="12" :xs="24">
           <el-form-item label="计划数量" prop="plannedQuantity">
             <el-input-number v-model="form.plannedQuantity" :min="0.0001" :precision="4" style="width: 100%" />
           </el-form-item>
         </el-col>
-        <el-col :span="12">
+        <el-col :span="12" :xs="24">
           <el-form-item label="采购单价" prop="unitPrice">
             <el-input-number v-model="form.unitPrice" :min="0" :precision="4" style="width: 100%" />
           </el-form-item>

@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ref, watch } from 'vue'
 import BusinessDocumentDialog from '@/components/BusinessDocumentDialog.vue'
 import { getDetailPurchaseOrder } from '@/api/purchase/purchaseOrder'
 import type { PurchaseOrderVo } from '@/types/purchase/purchaseOrder'
 import { formatDate, formatDecimal } from '@/composables/useFormat'
 import { PurchaseOrderStatus } from '@/constants/enumCode'
+import { purchaseOrderTagType } from '../orderPresentation'
 
 defineOptions({ name: 'PurchaseOrderDetail' })
 
@@ -13,40 +13,26 @@ const props = defineProps<{ visible: boolean; orderId?: string }>()
 const emit = defineEmits<{ (e: 'cancel'): void }>()
 const detail = ref<PurchaseOrderVo | null>(null)
 const loading = ref(false)
-const statusMap: Record<number, { label: string; type: 'info' | 'primary' | 'warning' | 'success' | 'danger' }> = {
-  [PurchaseOrderStatus.DRAFT]: { label: '草稿', type: 'info' },
-  [PurchaseOrderStatus.APPROVED]: { label: '已审批', type: 'primary' },
-  [PurchaseOrderStatus.SHIPPED]: { label: '已发货', type: 'warning' },
-  [PurchaseOrderStatus.RECEIVED]: { label: '已收货', type: 'success' },
-  [PurchaseOrderStatus.CLOSED]: { label: '已关闭', type: 'danger' },
-}
-const statusMeta = computed(() =>
-  detail.value
-    ? (statusMap[detail.value.status] ?? {
-        label: String(detail.value.status),
-        type: 'info' as const,
-      })
-    : { label: '', type: 'info' as const },
-)
-const arrivalRate = computed(() => {
-  if (!detail.value?.plannedQuantity) return '-'
-  return `${Math.min(100, (Number(detail.value.completeQuantity ?? 0) / Number(detail.value.plannedQuantity)) * 100).toFixed(1)}%`
-})
 
 watch(
   () => [props.visible, props.orderId] as const,
-  async ([visible, id]) => {
-    if (!visible || !id) {
-      detail.value = null
-      return
-    }
+  async ([visible, id], _, onCleanup) => {
+    detail.value = null
+    loading.value = false
+    if (!visible || !id) return
+
+    let current = true
+    onCleanup(() => {
+      current = false
+    })
+    loading.value = true
     try {
-      loading.value = true
-      detail.value = await getDetailPurchaseOrder(id)
+      const result = await getDetailPurchaseOrder(id)
+      if (current) detail.value = result
     } catch {
-      ElMessage.error('获取采购订单详情失败')
+      // 请求层已给出错误提示。抽屉保留空状态供用户关闭并重试。
     } finally {
-      loading.value = false
+      if (current) loading.value = false
     }
   },
   { immediate: true },
@@ -56,86 +42,145 @@ watch(
 <template>
   <BusinessDocumentDialog
     :visible="visible"
-    title="采购订单"
+    title="采购订单详情"
+    presentation="drawer"
     :document-no="detail?.purchaseOrderNo"
-    :status-label="statusMeta.label"
-    :status-type="statusMeta.type"
+    :status-label="PurchaseOrderStatus.labelOf(detail?.status)"
+    :status-type="detail ? purchaseOrderTagType(detail.status) : 'info'"
     :loading="loading"
     @cancel="emit('cancel')"
   >
-    <template v-if="detail" #summary>
-      <div class="summary-grid">
-        <div class="summary-item summary-item--wide">
-          <span class="summary-label">供应商</span>
-          <span class="summary-value">
-            {{ detail.supplierName || '待补全' }}
-            <small v-if="detail.supplierCode">（{{ detail.supplierCode }}）</small>
-          </span>
-        </div>
-        <div class="summary-item">
-          <span class="summary-label">订单金额</span>
-          <span class="summary-value amount">¥ {{ formatDecimal.thousand(detail.totalAmount, 2) }}</span>
-        </div>
-        <div class="summary-item">
-          <span class="summary-label">来源采购需求</span>
-          <span class="summary-value">{{ detail.purchaseDemandNo || '-' }}</span>
-        </div>
-        <div class="summary-item">
-          <span class="summary-label">下单日期</span>
-          <span class="summary-value">{{ detail.orderDate ? formatDate.DateTime(detail.orderDate) : '-' }}</span>
-        </div>
-        <div class="summary-item">
-          <span class="summary-label">预计交货</span>
-          <span class="summary-value">
-            {{ detail.expectedDeliveryDate ? formatDate.DateTime(detail.expectedDeliveryDate) : '待补全' }}
-          </span>
-        </div>
-        <div class="summary-item">
-          <span class="summary-label">实际交货</span>
-          <span class="summary-value">
-            {{ detail.actualDeliveryDate ? formatDate.DateTime(detail.actualDeliveryDate) : '尚未交货' }}
-          </span>
-        </div>
-        <div class="summary-item">
-          <span class="summary-label">到货进度</span>
-          <span class="summary-value">{{ arrivalRate }}</span>
-        </div>
-      </div>
+    <template v-if="detail" #progress>
+      <ol class="order-progress" aria-label="订单流程">
+        <li
+          v-for="step in PurchaseOrderStatus.options"
+          :key="step.value"
+          :aria-current="step.value === detail.status ? 'step' : undefined"
+        >
+          {{ step.label }}
+        </li>
+      </ol>
     </template>
-    <section v-if="detail" class="document-section">
-      <h3 class="document-section-title">采购明细</h3>
-      <el-table :data="[detail]" border>
-        <el-table-column label="物料编码" prop="materialCode" width="150" show-overflow-tooltip />
-        <el-table-column label="物料名称" prop="materialName" min-width="200" />
-        <el-table-column label="计划数量" width="115" align="right">
-          <template #default>{{ formatDecimal.default(detail.plannedQuantity, 4) }}</template>
-        </el-table-column>
-        <el-table-column label="到货数量" width="115" align="right">
-          <template #default>{{ formatDecimal.default(detail.completeQuantity, 4) }}</template>
-        </el-table-column>
-        <el-table-column label="采购单价" width="120" align="right">
-          <template #default>¥ {{ formatDecimal.default(detail.unitPrice, 2) }}</template>
-        </el-table-column>
-        <el-table-column label="金额" width="135" align="right">
-          <template #default>¥ {{ formatDecimal.thousand(detail.totalAmount, 2) }}</template>
-        </el-table-column>
-      </el-table>
-      <div class="document-total">
-        <span>订单合计</span>
-        <strong>¥ {{ formatDecimal.thousand(detail.totalAmount, 2) }}</strong>
-      </div>
+    <template v-if="detail" #summary>
+      <h3 class="document-section-title">订单信息</h3>
+      <dl class="order-details">
+        <div>
+          <dt>供应商</dt>
+          <dd>{{ detail.supplierName || '待补全' }}</dd>
+          <dd v-if="detail.supplierCode" class="subvalue">{{ detail.supplierCode }}</dd>
+        </div>
+        <div>
+          <dt>采购需求单号</dt>
+          <dd>{{ detail.purchaseDemandNo || '—' }}</dd>
+        </div>
+        <div>
+          <dt>下单日期</dt>
+          <dd>{{ formatDate.DateTime(detail.orderDate) }}</dd>
+        </div>
+        <div>
+          <dt>预计交货</dt>
+          <dd>{{ formatDate.DateTime(detail.expectedDeliveryDate) }}</dd>
+        </div>
+        <div>
+          <dt>实际交货</dt>
+          <dd>{{ detail.actualDeliveryDate ? formatDate.DateTime(detail.actualDeliveryDate) : '尚未交货' }}</dd>
+        </div>
+        <div>
+          <dt>到货进度</dt>
+          <dd>
+            {{
+              detail.plannedQuantity
+                ? formatDecimal.percent(Math.min(1, (detail.completeQuantity ?? 0) / detail.plannedQuantity), 1)
+                : '—'
+            }}
+          </dd>
+        </div>
+      </dl>
+    </template>
+    <section v-if="detail" class="material-island workspace-panel" aria-labelledby="purchase-material-title">
+      <h3 id="purchase-material-title" class="document-section-title">采购明细</h3>
+      <p>
+        {{ detail.materialName }}
+        <span class="subvalue">{{ detail.materialCode }}</span>
+      </p>
+      <dl class="order-details">
+        <div>
+          <dt>计划数量</dt>
+          <dd>{{ formatDecimal.default(detail.plannedQuantity, 4) }}</dd>
+        </div>
+        <div>
+          <dt>到货数量</dt>
+          <dd>{{ formatDecimal.default(detail.completeQuantity, 4) }}</dd>
+        </div>
+        <div>
+          <dt>采购单价</dt>
+          <dd>¥ {{ formatDecimal.default(detail.unitPrice, 2) }}</dd>
+        </div>
+        <div>
+          <dt>订单金额</dt>
+          <dd>
+            <strong>¥ {{ formatDecimal.thousand(detail.totalAmount, 2) }}</strong>
+          </dd>
+        </div>
+      </dl>
     </section>
+    <el-empty v-else-if="!loading" description="暂无采购订单详情" :image-size="70" />
   </BusinessDocumentDialog>
 </template>
 
 <style scoped>
-.amount {
-  color: var(--el-color-danger);
-  font-size: 18px;
+.order-progress {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: var(--workspace-gap);
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--surface-soft);
+  list-style: none;
+}
+
+.order-progress li {
+  padding: 6px 1px;
+  border-radius: 8px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  text-align: center;
+}
+
+.order-progress [aria-current='step'] {
+  color: var(--text-primary);
+  background: var(--panel-background);
+  box-shadow: var(--shadow-panel);
   font-weight: 650;
 }
 
-.summary-value small {
-  color: var(--el-text-color-secondary);
+.material-island {
+  padding: 15px;
+}
+
+.material-island p {
+  margin-bottom: 11px;
+}
+
+.order-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 14px;
+}
+
+.order-details dt,
+.subvalue {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.order-details dt {
+  margin-bottom: 2px;
+}
+
+.order-details dd {
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
 }
 </style>

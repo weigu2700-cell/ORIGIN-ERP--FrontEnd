@@ -1,160 +1,84 @@
-<div align="center">
-  <img src="public/origin-manufacturing-logo.svg" alt="原点智造" width="88" />
-  <h1>ORIGIN ERP · Web 管理端</h1>
-  <p><strong>从业务计划到审批协同的统一工作台</strong></p>
-  <p>围绕订单、物料和业务状态，连接销售、计划、采购与仓库。</p>
-  <p>
-    <a href="#在这里完成什么">产品能力</a> ·
-    <a href="#本地运行">本地运行</a> ·
-    <a href="docs/development.md">开发与集成文档</a>
-  </p>
-</div>
+# 原点智造 · ORIGIN ERP Web 管理端
 
-## 这是什么
+原点智造把销售、生产计划、采购、仓储和现场执行的业务单据放进同一个工作区。管理端负责维护资料、跟进订单、处理审批和查看待办。后端统一执行权限校验与状态流转，移动作业端负责扫码、领料、报工及出入库。
 
-ORIGIN ERP（原点智造）是一套连接订单、物料与现场作业的制造业务系统。Web 管理端面向销售、生产计划、采购、仓库管理和系统管理员，将基础资料、业务单据、审批与待办组织到一个工作空间中。
+[服务端](https://github.com/weigu2700-cell/ORIGIN-ERP-BackEnd) · [移动作业端](https://github.com/weigu2700-cell/ORIGIN-ERP-Moblie) · [开发与集成文档](docs/development.md)
 
-本仓库提供管理端界面和前端扩展入口。[服务端](https://github.com/weigu2700-cell/ORIGIN-ERP-BackEnd) 负责统一业务规则、数据及授权，[移动作业端](https://github.com/weigu2700-cell/ORIGIN-ERP-Moblie) 承接手机/PDA 上的扫码、领料、报工与出入库。三端共享账号、权限与业务状态。
+## 界面预览
 
-## 在这里完成什么
+工作区用独立面板组织指标、筛选和表格。导航与单据抽屉采用轻度半透明样式，业务数据区以实底和浅色隔行呈现。支持浅色、深色和窄屏导航。
 
-| 工作场景       | 管理端提供的能力                                         |
-| -------------- | -------------------------------------------------------- |
-| 建立业务基础   | 维护客户、供应商、物料、仓库、工厂、车间和产线           |
-| 管理订单与交付 | 创建、编辑与确认销售订单，跟踪销售出库和单据状态         |
-| 安排生产       | 维护多级 BOM，查看物料需求，处理生产需求与生产订单       |
-| 协同采购与仓储 | 处理采购需求/订单、入库审核与上架，查询库存及流水        |
-| 跟进现场执行   | 查看生产领料、报工和成品入库，与移动端作业衔接           |
-| 处理待办       | 查看实时通知、未读收件箱和通知详情，配置通知模板与收件人 |
-| 查询业务       | 使用工作台、菜单搜索和 AI 助手查找数据、核对待确认动作   |
-| 管理组织与访问 | 配置用户、部门、角色、菜单和权限，查看当前组织并退出切换 |
+**采购订单**可按状态、单号、物料和供应商查询。概览显示本页金额、待收货和逾期数量，分页栏显示匹配的订单总数。
 
-单据界面随状态展示可用操作；页面入口按授权菜单生成，实际操作由后端再次检查权限与业务条件。一个岗位看到的工作台和可用动作取决于其账号授权。
+![新版采购订单列表，展示概览、筛选与订单表格](screenshots/workspace-purchase-orders.webp)
 
-### 从计划到现场
+**采购详情**点击订单号打开，在右侧核对当前状态、交期、到货数量和采购金额。
 
-```text
-Web：维护资料 → 管理订单 / BOM / 需求 → 审核与下达 → 查看执行与库存
-                                ↕ 同一后端与业务单据
-移动端：扫码查询 → 领料 / 报工 / 出入库 → 现场结果回到单据
-```
+![新版采购订单详情抽屉，展示订单信息和采购明细](screenshots/workspace-purchase-detail.webp)
 
-### 界面预览
+**业务工作台**集中展示待办数量、生产订单状态和最近业务单据。
 
-<div align="center">
-  <img src="screenshots/erp-home.png" alt="原点智造工作台：业务概览、菜单搜索与待办入口" width="94%" />
-  <p>从工作台进入日常业务与待办</p>
-</div>
+![新版业务工作台，展示待办指标、横向条形图和常用入口](screenshots/workspace-dashboard.webp)
 
-<table>
-  <tr>
-    <td width="50%"><img src="screenshots/sales-order.png" alt="销售订单与状态操作" /></td>
-    <td width="50%"><img src="screenshots/BOM.png" alt="BOM 结构与物料需求" /></td>
-  </tr>
-  <tr>
-    <td align="center">围绕订单查看明细和推进状态</td>
-    <td align="center">从产品结构核对物料需求</td>
-  </tr>
-</table>
+以上为新版 Web 管理端使用本地示例数据的截图。
 
-<div align="center">
-  <img src="screenshots/ai-assistant.png" alt="业务助手查询物料库存" width="94%" />
-  <p>在当前账号权限范围内查询业务，涉及动作时先确认</p>
-</div>
+## 业务范围
 
-## 当前使用范围
+| 模块       | 可完成的事                                               |
+| ---------- | -------------------------------------------------------- |
+| 基础资料   | 维护客户、供应商、物料、仓库、工厂、车间和产线           |
+| 销售       | 维护销售订单，跟踪确认、发货与出库                       |
+| 生产       | 管理多级 BOM、生产需求、生产订单、领料和报工             |
+| 采购与库存 | 跟进采购需求、订单、收货、入库和上架，查询库存与流水     |
+| 协作       | 查看业务待办和实时通知，使用员工聊天、通知模板与业务助手 |
+| 系统设置   | 配置组织、用户、部门、角色、菜单和权限                   |
 
-Web 管理端持续迭代，默认配合后端 single 模式运行现有制造业务。业务助手需要部署方配置可用的模型服务；知识库检索仍在开发中。
-
-多组织已具备编码核验、最近组织、当前组织展示和退出重登流程。**当前后端 multi 模式仅开放组织身份链路，正式业务尚未开放**；登录后显示真实组织及“当前组织暂未开放业务”，不会加载业务菜单、看板、通知或 AI。
-
-完整产品范围、数据库准备及多租户交付状态见 [产品与服务端说明](https://github.com/weigu2700-cell/ORIGIN-ERP-BackEnd)。
+菜单和可执行的动作取决于账号授权。当前业务功能使用后端 single 模式运行。multi 模式已开放组织核验、登录与切换，业务开放范围以服务端配置为准。业务助手需要部署方配置可用的模型服务。
 
 ## 本地运行
 
-### 准备后端与开发环境
-
-- Node.js `^22.18.0` 或 `>=24.12.0`，npm 10+。
-- 已完成数据库初始化并启动的配套服务端。
-- 后端应提供组织配置、组织核验、登录和当前会话接口；接口清单见 [开发参考](docs/development.md)。
+需要 Node.js `^22.18.0 || >=24.12.0`、npm 10+，以及已初始化数据库的配套服务端。克隆仓库后进入前端目录。
 
 ```bash
-git clone https://github.com/weigu2700-cell/ORIGIN-ERP--FrontEnd.git
-cd ORIGIN-ERP--FrontEnd
 npm ci
 ```
 
-### 配置接口并启动
-
-在仓库根目录创建 `.env.development.local`，覆盖本机后端地址：
+创建 `.env.development.local`，填入本机服务端地址。
 
 ```dotenv
 VITE_API_URL=http://localhost:8080
-# 可选：WebSocket 使用独立网关时指定
-# VITE_WS_URL=ws://localhost:8080/ws/notification
 ```
 
 ```bash
 npm run dev
 ```
 
-聊天（页头「消息」入口，路由 `/message`）依赖后端聊天模块的 `/im/*` 与 `/ws/chat`；后端需设置 `IM_ENABLED=true`，并把页面地址写入 `IM_WEB_ORIGIN`（例如 `http://localhost:5173`），否则实时推送的 WebSocket 握手会被来源校验拒绝。
+打开终端显示的地址，通常是 [localhost:5173](http://localhost:5173)。single 模式显示服务端默认组织，使用部署方创建的账号登录。multi 模式需要先核验组织编码。
 
-打开终端输出的地址，通常为 <http://localhost:5173>。`VITE_` 变量会写入浏览器产物，只保存服务地址等公开配置。
+业务通知使用 `/ws/notification`，独立网关可通过 `VITE_WS_URL` 配置。启用员工聊天时，在服务端设置 `IM_ENABLED=true`，并将前端地址加入 `IM_WEB_ORIGIN`。`VITE_` 变量会写入浏览器产物，应填写公开的部署配置。
 
-### 首次登录
+## 开发与验证
 
-single 模式自动显示后端默认组织。执行过开发 seed 的空库可使用 `admin` / `OriginDev@123`；已有账号使用原密码，生产环境使用部署方创建的账号。Flyway 新租户没有通用默认密码。
+项目使用 Vue 3、TypeScript、Vite、Element Plus、Vue Router 和 Pinia。列表、筛选与文档容器通过共享组件复用，业务接口按模块维护。
 
-multi 模式输入管理员提供的组织编码，核验名称后使用该组织账号登录；本地保留最多 5 个成功登录组织，不公开枚举全部企业。页头切换组织会退出并重新登录，未提交内容不会保留。
+| 目录                                | 职责                                       |
+| ----------------------------------- | ------------------------------------------ |
+| `src/layout`、`src/styles`          | 工作区布局、导航、主题与样式变量           |
+| `src/components`、`src/refer`       | 页头、筛选、表格、分页、单据容器与业务参照 |
+| `src/views`、`src/api`、`src/types` | 业务页面、请求契约与领域类型               |
+| `src/router`、`src/stores`          | 动态菜单、组织会话、权限与共享状态         |
+| `src/__tests__`                     | 单元测试与前端行为回归                     |
 
-首次体验建议依次核对组织/用户、基础资料、一个测试单据及对应通知，再使用受限角色检查菜单与动作范围。
-
-## 面向开发者
-
-前端使用 Vue 3、TypeScript、Vite、Element Plus、Vue Router 和 Pinia，网络请求由 Axios 统一封装。实际依赖与脚本以 [package.json](package.json) 为准。
-
-| 开发入口                            | 职责                                  |
-| ----------------------------------- | ------------------------------------- |
-| `src/views`、`src/api`、`src/types` | 按业务域组织页面、接口和类型          |
-| `src/components`、`src/refer`       | 共享查询、表格、单据容器与业务参照    |
-| `src/router`、`src/stores`          | 动态菜单、权限、当前组织和会话状态    |
-| `src/layout`、`src/styles`          | 工作区布局、主题与品牌配色            |
-| `src/utils`、`src/__tests__`        | 请求、WebSocket、会话边界与自动化回归 |
-
-### 扩展一个业务页面
-
-1. 先明确业务角色、单据状态及后端接口，沿用统一响应和字符串 ID 约定。
-2. 在 `api`、`types` 和 `views` 对应业务域增加实现，复用 `ProTable`、`ProSearch`、`ReferPicker` 等现有组件。
-3. 配置后端菜单/操作权限，数据库变更新增 Flyway 版本；前端按钮权限配合后端规则。
-4. 验证加载、空数据、请求失败、无权限、写入结果和组织切换，补充有意义的回归。
-
-退出/切换会清理权限、动态路由和私有状态，取消旧请求、WebSocket 及 AI 流；晚到的旧响应不能覆盖当前组织。通知连接支持退避重连，多条业务待办保留独立记录并合并实时提示。实现细节见 [开发与集成参考](docs/development.md)。
-
-### 开发检查
+新增业务页面时复用 `ProPageHeader`、`ProSearch`、`ProTable` 和 `ReferPicker`。按业务接口约定保留字符串 ID；菜单和操作权限通过服务端配置。提交前检查查询、空数据、失败重试和单据操作，并验证需要支持的视口。
 
 ```bash
-npm run type-check
 npm run test:unit -- --run
+npm run type-check
 npm run build
 ```
 
-`npm run lint` 会自动修复代码，提交前的 Husky/lint-staged 仅检查暂存文件。其他脚本见 `package.json`。生产构建通过与类型检查通过分别确认，当前已知依赖问题及回归范围记录在 [验证说明](docs/development.md#消息通知测试)。
+`npm run build` 同时执行 TypeScript 检查和生产构建。生产文件输出到 `dist/`。静态服务器需让前端路由回退到 `index.html`，网关按部署拓扑转发 REST、AI SSE 和 WebSocket。详见 [部署说明](docs/development.md#部署说明)。
 
-## 部署与集成
+## 许可与反馈
 
-通过 `.env.production` 或构建环境配置 `VITE_API_URL`；如果通知使用独立地址，再配置 `VITE_WS_URL`。运行 `npm run build` 后部署 `dist/`。
-
-静态服务器需将前端路由回退到 `index.html`，包括 `/notification/detail/:id`；网关同时转发 REST、AI SSE 和 `/ws/notification`，并为 WebSocket 配置协议升级。HTTPS 页面使用 WSS，部署顺序为数据库迁移 → 后端 → 前端。具体代理与会话规则见 [部署说明](docs/development.md#部署说明)。
-
-部署验收应覆盖不同角色、真实单据、刷新/直达链接、通知恢复和组织切换。多租户业务以服务端开放状态为准。
-
-## 文档与参与
-
-- [开发与集成参考](docs/development.md)：目录结构、请求约定、动态路由、通知与扩展规范。
-- [产品、API 与数据库维护](https://github.com/weigu2700-cell/ORIGIN-ERP-BackEnd)：整体能力、部署方式及后端文档。
-- [移动作业端](https://github.com/weigu2700-cell/ORIGIN-ERP-Moblie)：手机/PDA 作业与目标设备验收。
-
-在 [Issues](https://github.com/weigu2700-cell/ORIGIN-ERP--FrontEnd/issues) 中描述业务场景、使用角色和预期行为；界面问题附复现步骤、浏览器及视口信息。PR 请说明业务变化、配套接口/迁移和验证结果，并移除凭据与企业敏感数据。
-
-本仓库采用 [MIT License](LICENSE)。
+本仓库采用 [MIT License](LICENSE)。提交 [问题反馈](https://github.com/weigu2700-cell/ORIGIN-ERP--FrontEnd/issues) 时，提供相关模块、角色、复现步骤与视口尺寸。

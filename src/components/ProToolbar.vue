@@ -45,13 +45,6 @@ const emit = defineEmits<{
         新增
       </el-button>
     </div>
-    <span
-      v-if="
-        props.showAdd &&
-        (props.showEdit || props.showDelete || props.showStatus || props.showExport || props.showRefresh)
-      "
-      class="pro-toolbar-divider"
-    />
     <div class="pro-toolbar-secondary">
       <el-button v-if="props.showEdit" text class="pro-toolbar-btn" @click="emit('edit')">
         <template #icon><Edit /></template>
@@ -79,8 +72,7 @@ const emit = defineEmits<{
         </el-button>
       </el-tooltip>
     </div>
-    <div class="pro-toolbar-spacer"></div>
-    <slot />
+    <div v-if="$slots.default" class="pro-toolbar-extra"><slot /></div>
   </div>
 </template>
 
@@ -94,8 +86,7 @@ const emit = defineEmits<{
   align-items: center;
   gap: 10px;
   background: var(--panel-background);
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
+  border-radius: var(--radius-panel);
   box-shadow: var(--shadow-panel);
   box-sizing: border-box;
 }
@@ -103,12 +94,11 @@ const emit = defineEmits<{
 .pro-toolbar-container .pro-toolbar-btn {
   height: 32px;
   padding: 0 10px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   font-weight: 500;
   border: 0;
   background: transparent;
   color: var(--text-primary);
-  transition: all 0.2s ease;
 }
 
 .pro-toolbar-container .pro-toolbar-btn:hover,
@@ -125,15 +115,9 @@ const emit = defineEmits<{
 .pro-toolbar-main,
 .pro-toolbar-secondary {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 2px;
-}
-
-.pro-toolbar-divider {
-  width: 1px;
-  height: 20px;
-  margin: 0 2px;
-  background: #e5e7eb;
 }
 
 /* 只保留一个主操作，避免工具栏出现多色竞争 */
@@ -172,10 +156,16 @@ const emit = defineEmits<{
 .pro-toolbar-container .pro-toolbar-btn.pro-toolbar-btn--icon {
   width: 32px;
   padding: 0;
-  color: #5f6368;
+  color: var(--text-secondary);
 }
 
-.pro-toolbar-container .pro-toolbar-spacer {
-  flex: 1;
+.pro-toolbar-extra {
+  margin-left: auto;
+}
+
+@media (max-width: 760px) {
+  .pro-toolbar-container {
+    flex-wrap: wrap;
+  }
 }
 </style>

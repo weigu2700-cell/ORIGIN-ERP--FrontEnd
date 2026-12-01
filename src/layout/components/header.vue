@@ -98,6 +98,7 @@ const handleUserMenuCommand = (command: 'profile' | 'clear-cache' | 'logout') =>
 <template>
   <div class="header-container">
     <div class="left">
+      <slot />
       <OrganizationSwitcher />
       <Breadcrumb />
     </div>
@@ -165,7 +166,7 @@ const handleUserMenuCommand = (command: 'profile' | 'clear-cache' | 'logout') =>
           <MessageEntry />
         </el-tooltip>
         <el-tooltip content="通知" placement="bottom">
-          <NotificationPopover />
+          <span class="notification-tooltip-target"><NotificationPopover /></span>
         </el-tooltip>
         <el-tooltip content="刷新页面" placement="bottom">
           <el-button class="header-icon-button" text circle aria-label="刷新页面" @click="handleRefresh">
@@ -184,11 +185,11 @@ const handleUserMenuCommand = (command: 'profile' | 'clear-cache' | 'logout') =>
         </el-tooltip>
       </div>
       <el-dropdown @command="handleUserMenuCommand">
-        <span class="user-menu">
+        <button type="button" class="user-menu" :aria-label="`账户菜单，${displayName}`">
           <el-avatar :size="32" class="user-avatar">{{ displayName.slice(0, 1) }}</el-avatar>
           <span class="name">{{ displayName }}</span>
           <el-icon class="el-icon--right"><ArrowDown /></el-icon>
-        </span>
+        </button>
         <template #dropdown>
           <el-dropdown-menu>
             <el-dropdown-item v-if="userStore.businessAvailable" command="profile">个人中心</el-dropdown-item>
@@ -256,22 +257,16 @@ const handleUserMenuCommand = (command: 'profile' | 'clear-cache' | 'logout') =>
     min-width: 0;
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 8px;
 
     .header-search {
       width: 250px;
-    }
-
-    .theme-toggle {
-      margin-left: -6px;
     }
 
     .header-actions {
       display: flex;
       align-items: center;
       gap: 2px;
-      padding-right: 8px;
-      border-right: 1px solid var(--border-color);
     }
 
     .header-icon-button {
@@ -292,12 +287,15 @@ const handleUserMenuCommand = (command: 'profile' | 'clear-cache' | 'logout') =>
       gap: 8px;
       color: var(--text-primary);
       cursor: pointer;
-      outline: none;
+      background: transparent;
+      border: 0;
+      font: inherit;
+      border-radius: var(--radius-control);
     }
 
     .user-avatar {
-      background: var(--color-accent);
-      color: #18384b;
+      background: var(--surface-soft);
+      color: var(--text-primary);
       font-weight: 600;
     }
 
@@ -312,6 +310,10 @@ const handleUserMenuCommand = (command: 'profile' | 'clear-cache' | 'logout') =>
 
 .theme-settings {
   color: var(--text-primary);
+}
+
+.notification-tooltip-target {
+  display: inline-flex;
 }
 
 .menu-search-results {
@@ -375,9 +377,10 @@ const handleUserMenuCommand = (command: 'profile' | 'clear-cache' | 'logout') =>
 }
 
 .settings-section {
-  padding-bottom: 24px;
-  margin-bottom: 24px;
-  border-bottom: 1px solid var(--border-color);
+  margin-bottom: 12px;
+  padding: 12px;
+  border-radius: var(--radius-panel);
+  background: var(--surface-soft);
 }
 
 .settings-label {
@@ -453,7 +456,7 @@ const handleUserMenuCommand = (command: 'profile' | 'clear-cache' | 'logout') =>
 }
 @media (max-width: 1200px) {
   .header-container .right .header-search {
-    display: none;
+    width: 150px;
   }
   .header-container .right {
     gap: 8px;
@@ -466,6 +469,30 @@ const handleUserMenuCommand = (command: 'profile' | 'clear-cache' | 'logout') =>
   .header-container .right .header-icon-button[aria-label='全屏'],
   .header-container .right .header-icon-button[aria-label='刷新页面'] {
     display: none;
+  }
+}
+@media (max-width: 760px) {
+  .header-container {
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-block: 7px;
+  }
+
+  .header-container .left,
+  .header-container .right {
+    flex: 1 1 100%;
+    gap: 5px;
+  }
+
+  .header-container .right .header-search {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .header-container .right .header-icon-button,
+  .header-container :deep(.nav-toggle) {
+    width: 32px;
+    padding: 0;
   }
 }
 </style>
