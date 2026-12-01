@@ -2,7 +2,21 @@
 import { computed, onMounted, ref } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
 import type { EChartsCoreOption } from 'echarts/core'
-import { ArrowRight, Box, DataAnalysis, Goods, Refresh, ShoppingCart, Van } from '@element-plus/icons-vue'
+import {
+  ArrowRight,
+  Box,
+  Calendar,
+  DataAnalysis,
+  Goods,
+  Grid,
+  Histogram,
+  List,
+  Refresh,
+  Sell,
+  ShoppingCart,
+  Tickets,
+  Van,
+} from '@element-plus/icons-vue'
 import BaseChart from '@/components/BaseChart.vue'
 import { getDashboardOverview, type DashboardOverview } from '@/api/dashboard'
 import { formatDate } from '@/composables/useFormat'
@@ -192,6 +206,8 @@ const recentOrders = computed(() =>
       time: row.plannedStartTime ?? '',
       path: '/product/productionOrder',
       tone: 'production',
+      kind: '生产',
+      icon: Box,
     })),
     ...(overview.value.recentPurchaseOrders ?? []).map((row) => ({
       id: `purchase-${row.id}`,
@@ -200,6 +216,8 @@ const recentOrders = computed(() =>
       time: row.orderDate ?? '',
       path: '/purchase/purchaseOrder',
       tone: 'purchase',
+      kind: '采购',
+      icon: ShoppingCart,
     })),
     ...(overview.value.recentSalesOrders ?? []).map((row) => ({
       id: `sales-${row.id}`,
@@ -208,6 +226,8 @@ const recentOrders = computed(() =>
       time: (row.orderDate as unknown as string) ?? '',
       path: '/sales/salesOrder',
       tone: 'sales',
+      kind: '销售',
+      icon: Sell,
     })),
   ]
     .sort((a, b) => b.time.localeCompare(a.time))
@@ -222,11 +242,14 @@ onMounted(loadData)
     <section class="welcome-panel">
       <div>
         <h1>今日业务概览</h1>
-        <p class="welcome-date">{{ today }}</p>
+        <p class="welcome-date">
+          <el-icon aria-hidden="true"><Calendar /></el-icon>
+          {{ today }}
+        </p>
       </div>
       <div class="welcome-actions">
         <span class="sync-status">
-          <i :class="{ 'is-warning': loadError }" />
+          <i :class="{ 'is-warning': loadError }" aria-hidden="true" />
           {{ syncStatus }}
         </span>
         <el-button :icon="Refresh" :loading="loading" @click="loadData">刷新数据</el-button>
@@ -249,7 +272,7 @@ onMounted(loadData)
         class="metric-card"
         :class="{ 'is-actionable': metric.value > 0 }"
       >
-        <span class="metric-icon" :class="`metric-icon--${metric.tone}`">
+        <span class="metric-icon" :class="`metric-icon--${metric.tone}`" aria-hidden="true">
           <component :is="metric.icon" />
         </span>
         <span class="metric-content">
@@ -257,7 +280,7 @@ onMounted(loadData)
           <strong>{{ metric.value.toLocaleString() }}</strong>
           <em>{{ metric.note }}</em>
         </span>
-        <el-icon class="metric-card-arrow">
+        <el-icon class="metric-card-arrow" aria-hidden="true">
           <ArrowRight />
         </el-icon>
       </router-link>
@@ -267,9 +290,10 @@ onMounted(loadData)
       <el-card class="dashboard-card" shadow="never">
         <template #header>
           <div class="card-heading">
+            <span class="dashboard-icon" aria-hidden="true"><List /></span>
             <div>
-              <strong>核心业务待办</strong>
-              <span>需要继续处理的生产、采购与销售单据</span>
+              <h2>核心业务待办</h2>
+              <p>需要继续处理的生产、采购与销售单据</p>
             </div>
           </div>
         </template>
@@ -278,9 +302,10 @@ onMounted(loadData)
       <el-card class="dashboard-card" shadow="never">
         <template #header>
           <div class="card-heading">
+            <span class="dashboard-icon" aria-hidden="true"><Histogram /></span>
             <div>
-              <strong>生产订单状态</strong>
-              <span>全部生产订单的流程分布</span>
+              <h2>生产订单状态</h2>
+              <p>全部生产订单的流程分布</p>
             </div>
           </div>
         </template>
@@ -299,18 +324,21 @@ onMounted(loadData)
       <el-card class="dashboard-card" shadow="never">
         <template #header>
           <div class="card-heading">
+            <span class="dashboard-icon" aria-hidden="true"><Tickets /></span>
             <div>
-              <strong>最近业务单据</strong>
-              <span>最新生产订单与采购订单</span>
+              <h2>最近业务单据</h2>
+              <p>近期生产、采购和销售订单</p>
             </div>
           </div>
         </template>
         <div v-if="recentOrders.length" class="order-list">
           <router-link v-for="item in recentOrders" :key="item.id" :to="item.path" class="order-item">
-            <i :class="`is-${item.tone}`" />
-            <span>
+            <span class="dashboard-icon order-icon" :data-tone="item.tone" aria-hidden="true">
+              <component :is="item.icon" />
+            </span>
+            <span class="order-copy">
               <strong>{{ item.title }}</strong>
-              <small>{{ item.detail }}</small>
+              <small>{{ item.kind }} · {{ item.detail }}</small>
             </span>
             <time>{{ formatDate.DateTime(item.time) }}</time>
           </router-link>
@@ -320,15 +348,16 @@ onMounted(loadData)
       <el-card class="dashboard-card" shadow="never">
         <template #header>
           <div class="card-heading">
+            <span class="dashboard-icon" aria-hidden="true"><Grid /></span>
             <div>
-              <strong>常用入口</strong>
-              <span>进入日常业务处理页面</span>
+              <h2>常用入口</h2>
+              <p>进入日常业务处理页面</p>
             </div>
           </div>
         </template>
         <div class="quick-links">
           <router-link v-for="link in quickLinks" :key="link.path" :to="link.path" class="quick-link">
-            <span>
+            <span aria-hidden="true">
               <component :is="link.icon" />
             </span>
             <div>
@@ -365,6 +394,9 @@ h1 {
 }
 
 .welcome-date {
+  display: flex;
+  align-items: center;
+  gap: 5px;
   margin-top: 4px;
   color: var(--text-secondary);
   font-size: 12px;
@@ -520,18 +552,41 @@ h1 {
   padding: 14px 18px;
 }
 
-.card-heading > div {
+.card-heading {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.dashboard-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-control);
+  color: var(--text-secondary);
+  background: var(--surface-soft);
+}
+
+.dashboard-icon > svg {
+  width: 17px;
+  height: 17px;
+}
+
+.card-heading > div {
+  min-width: 0;
+  display: grid;
   gap: 2px;
 }
 
-.card-heading strong {
+.card-heading h2 {
   color: var(--text-primary);
   font-size: 15px;
+  font-weight: 650;
 }
 
-.card-heading span {
+.card-heading p {
   color: var(--text-secondary);
   font-size: 12px;
 }
@@ -553,7 +608,7 @@ h1 {
 .order-item {
   min-height: 58px;
   display: grid;
-  grid-template-columns: 8px minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 11px;
   padding-inline: 10px;
@@ -567,18 +622,26 @@ h1 {
   background: var(--button-hover);
 }
 
-.order-item > i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--color-primary);
+.order-icon {
+  width: 30px;
+  height: 30px;
+  color: var(--el-color-primary);
+  background: color-mix(in srgb, currentColor 12%, var(--panel-background));
 }
 
-.order-item > i.is-purchase {
-  background: #d97706;
+:global(html.dark .home-container .order-icon[data-tone='production']) {
+  color: var(--el-color-primary-light-5);
 }
 
-.order-item > span {
+.order-icon[data-tone='purchase'] {
+  color: var(--status-warning-text);
+}
+
+.order-icon[data-tone='sales'] {
+  color: var(--status-success-text);
+}
+
+.order-copy {
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -670,7 +733,7 @@ h1 {
   }
 
   .order-item {
-    grid-template-columns: 8px 1fr;
+    grid-template-columns: auto minmax(0, 1fr);
   }
 
   .order-item time {
