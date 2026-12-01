@@ -1,8 +1,12 @@
 # 原点智造 · ORIGIN ERP Web 管理端
 
+> **关键词 / Keywords**：ERP 系统、开源 ERP、Vue3 ERP、企业资源计划、MES、制造执行、生产管理、采购管理、销售管理、进销存、库存管理、多组织、多租户、SaaS、TypeScript、Element Plus、Pinia、Vite、Node.js、ERP frontend、manufacturing ERP、inventory management
+
 原点智造把销售、生产计划、采购、仓储和现场执行的业务单据放进同一个工作区。管理端负责维护资料、跟进订单、处理审批和查看待办。后端统一执行权限校验与状态流转，移动作业端负责扫码、领料、报工及出入库。
 
-[服务端](https://github.com/weigu2700-cell/ORIGIN-ERP-BackEnd) · [移动作业端](https://github.com/weigu2700-cell/ORIGIN-ERP-Moblie) · [开发与集成文档](docs/development.md)
+本项目是配套服务端运行的 **Web 管理端前端**：一套基于 Vue 3 + TypeScript 的单页应用，覆盖基础资料、销售、生产、采购、库存、系统设置与协作消息；菜单由服务端下发并动态注册路由，业务权限由后端校验。适合中小企业数字化改造、制造企业流程定制，以及需要 AI 辅助快速二次开发的团队。
+
+[服务端](https://github.com/weigu2700-cell/ORIGIN-ERP-BackEnd) · [移动作业端](https://github.com/weigu2700-cell/ORIGIN-ERP-Moblie) · [开发与集成文档](docs/development.md) · [**AI Friendly Document**](#ai-friendly-document) · [Gitee 镜像](https://gitee.com/guwei-max/ORIGIN-ERP--FrontEnd)
 
 ## 界面预览
 
@@ -35,6 +39,16 @@
 
 菜单和可执行的动作取决于账号授权。当前业务功能使用后端 single 模式运行。multi 模式已开放组织核验、登录与切换，业务开放范围以服务端配置为准。业务助手需要部署方配置可用的模型服务。
 
+## 技术栈
+
+| 层次   | 选型                                                             |
+| ------ | ---------------------------------------------------------------- |
+| 框架   | Vue 3（`<script setup lang="ts">`）、Vue Router、Pinia           |
+| 构建   | Vite、TypeScript、vue-tsc、Vitest + jsdom                        |
+| UI     | Element Plus、Element Plus Icons、ECharts、WangEditor、DOMPurify |
+| 通信   | Axios（统一请求层）、WebSocket 通知、AI SSE 流式对话             |
+| 工程化 | ESLint、Oxlint、Prettier、Husky、lint-staged                     |
+
 ## 本地运行
 
 需要 Node.js `^22.18.0 || >=24.12.0`、npm 10+，以及已初始化数据库的配套服务端。克隆仓库后进入前端目录。
@@ -59,7 +73,7 @@ npm run dev
 
 ## 开发与验证
 
-项目使用 Vue 3、TypeScript、Vite、Element Plus、Vue Router 和 Pinia。列表、筛选与文档容器通过共享组件复用，业务接口按模块维护。
+项目使用 Vue 3、TypeScript、Vite、Element Plus、Vue Router 和 Pinia。列表、筛选与文档容器通过共享组件复用，业务接口按模块维护。使用编码助手前请阅读下方的 [AI Friendly Document](#ai-friendly-document)。
 
 | 目录                                | 职责                                       |
 | ----------------------------------- | ------------------------------------------ |
@@ -78,6 +92,47 @@ npm run build
 ```
 
 `npm run build` 同时执行 TypeScript 检查和生产构建。生产文件输出到 `dist/`。静态服务器需让前端路由回退到 `index.html`，网关按部署拓扑转发 REST、AI SSE 和 WebSocket。详见 [部署说明](docs/development.md#部署说明)。
+
+## 二次开发
+
+前端按业务域镜像组织：`src/views/<域>` 页面、`src/api/<域>` 接口、`src/types/<域>` 类型。菜单与操作权限由服务端配置，前端不硬编码业务入口。
+
+### 新增一个业务页面
+
+1. 在 `src/types/<域>/` 定义查询参数、VO 与保存 DTO，后端 `Long` 主键在前端一律写 `string`。
+2. 在 `src/api/<域>/` 增加接口封装，调用统一的 `service`（`src/utils/request.ts`），不要在页面里直接 `axios`。
+3. 在 `src/views/<域>/<页面>/` 建 `index.vue` 与 `components/`，复用 `ProPageHeader`、`ProSearch`、`ProToolbar`、`ProTable`、`ReferPicker`、`BaseSaveDialog`。可参考 `src/views/master/factory/index.vue` 与 `src/views/purchase/purchase_order/index.vue`。
+4. 在服务端配置菜单的 `path`、`name`、`component`（指向 views 路径，如 `master/material/index`）、`visible` 与 `permissionCode`；需要工作台快捷入口时同步 `src/views/home/home.vue` 的 `views` 字符串。
+5. 在 `src/__tests__/` 补查询参数、空态与失败重试测试，然后执行 `npm run type-check`、`npm run test:unit -- --run`、`npm run build-only`。
+
+### 改动环境变量
+
+复制 `.env.development` 中的配置到 `.env.development.local`，设置 `VITE_API_URL`；通知服务独立部署时再设置 `VITE_WS_URL`。`VITE_` 变量会写入浏览器产物，不要放任何密钥。
+
+### 调整品牌与界面
+
+标志与图标放在 `public/`，主题变量、布局与导航样式在 `src/styles/index.css` 和 `src/layout/`；列表、筛选、分页等交互统一在 `src/components/` 调整，避免逐页复制样式。
+
+### 接入已有后端
+
+接口需返回统一响应（`code === 200` 时取 `data`，错误文案字段为 `msg`）；认证为 `Authorization: Bearer <token>`，token key 为 `smart_erp_token`。组织模式（single/multi）与 `businessAvailable` 由服务端 `/auth/tenant/*` 决定。完整契约见 [开发与集成文档](docs/development.md)。
+
+## AI Friendly Document
+
+本项目提供一套 **AI Friendly Document**，供 CodeBuddy、Claude Code、Cursor、GitHub Copilot 等编码助手直接读取，把项目约定、易错点和任务流程写成机器可解析的入口与分层参考文档。
+
+| 文档                                                                                            | 用途                                                                  |
+| ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| [`AGENTS.md`](AGENTS.md)                                                                        | 通用 AI 入口：frontmatter 元数据、硬性约定表、任务路由与验证门禁      |
+| [`.codebuddy/skills/origin-erp-dev/SKILL.md`](.codebuddy/skills/origin-erp-dev/SKILL.md)        | CodeBuddy 项目级 Skill：完整工作流、决策树、命令与 Bundled References |
+| [`references/project-map.md`](.codebuddy/skills/origin-erp-dev/references/project-map.md)       | 目录地图、关键文件、组件 props/emits 契约                             |
+| [`references/conventions.md`](.codebuddy/skills/origin-erp-dev/references/conventions.md)       | 十条硬性约定的失败模式、代码审查清单                                  |
+| [`references/workflows.md`](.codebuddy/skills/origin-erp-dev/references/workflows.md)           | 新增页面/接口/参照的分步配方、测试惯例、可复制的提示词模板            |
+| [`references/runtime-chains.md`](.codebuddy/skills/origin-erp-dev/references/runtime-chains.md) | 会话、动态菜单、AI SSE、WebSocket、富文本消毒的运行时链路             |
+| [`references/verification.md`](.codebuddy/skills/origin-erp-dev/references/verification.md)     | 验证命令、提交钩子、已知历史问题与交付格式                            |
+| [`docs/development.md`](docs/development.md)                                                    | 面向人类的联调、通知与部署契约                                        |
+
+**快速开始**：打开 [AGENTS.md](AGENTS.md) 作为 AI 协作约定；CodeBuddy 会自动识别项目 Skill，其他助手可让它先读取 `SKILL.md`。随后按任务类型加载对应 `references/`，避免一次性塞入全部文档。文档中已覆盖雪花 ID 字符串化、统一请求层、菜单 `component` 路径、`meta.view` 同步、虚拟 `__all__` 节点、AI SSE 分帧解析、WebSocket 重连与富文本消毒等高频坑位。
 
 ## 许可与反馈
 
