@@ -6,6 +6,8 @@ export interface PurchaseDemandVo {
   id: string
   purchaseDemandNo: string
   materialId: string
+  materialName?: string | null
+  materialCode?: string | null
   purchaseQuantity: number
   sourceType: EnumCodeOf<typeof PurchaseDemandSourceType>
   sourceNo: string

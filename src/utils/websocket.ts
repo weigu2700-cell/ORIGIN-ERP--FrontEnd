@@ -1,6 +1,7 @@
 import useNotificationStore from '@/stores/notification'
 import type { NotificationItem } from '@/types/eip/notification'
 import { getToken } from '@/utils/auth'
+import { resolveSocketUrl } from '@/utils/socketUrl'
 import { ElNotification } from 'element-plus'
 import { h, ref, type Ref } from 'vue'
 
@@ -92,15 +93,17 @@ export function connectWebSocket() {
   clearReconnectTimer()
   bindLifecycle()
 
-  const endpoint =
-    import.meta.env.VITE_WS_URL ||
-    new URL('/ws/notification', import.meta.env.VITE_API_URL || window.location.origin).toString()
-  const url = new URL(endpoint, window.location.origin)
-  if (url.protocol === 'http:') url.protocol = 'ws:'
-  if (url.protocol === 'https:') url.protocol = 'wss:'
-  url.searchParams.set('token', token)
-
-  const currentSocket = new WebSocket(url.toString())
+  let currentSocket: WebSocket
+  try {
+    const override = import.meta.env.VITE_WS_URL
+    const url = override ? resolveSocketUrl(override, window.location.origin) : resolveSocketUrl('/ws/notification')
+    url.searchParams.set('token', token)
+    currentSocket = new WebSocket(url)
+  } catch {
+    // A bad notification endpoint must not prevent the layout from starting chat.
+    console.error('通知 WebSocket 地址无效')
+    return
+  }
   socket = currentSocket
 
   currentSocket.onopen = () => {

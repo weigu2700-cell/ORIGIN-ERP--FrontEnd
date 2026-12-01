@@ -54,7 +54,7 @@ const workflow = computed(() => {
 const columns: ProColumn<PurchaseDemandVo>[] = [
   { label: '状态', prop: 'status', width: 100, slot: 'status' },
   { label: '需求单号', prop: 'purchaseDemandNo', minWidth: 180 },
-  { label: '物料 ID', prop: 'materialId', width: 120 },
+  { label: '物料', prop: 'materialName', minWidth: 160, slot: 'material' },
   { label: '采购数量', prop: 'purchaseQuantity', width: 120, slot: 'quantity' },
   { label: '来源类型', prop: 'sourceType', width: 120, slot: 'sourceType' },
   { label: '来源单号', prop: 'sourceNo', minWidth: 180 },
@@ -176,6 +176,7 @@ onMounted(loadData)
             {{ statusMap[row.status]?.label ?? row.status }}
           </el-tag>
         </template>
+        <template #material="{ row }">{{ row.materialName || row.materialCode || '—' }}</template>
         <template #quantity="{ row }">{{ formatDecimal.default(row.purchaseQuantity, 4) }}</template>
         <template #sourceType="{ row }">{{ sourceMap[row.sourceType] ?? row.sourceType }}</template>
         <template #createTime="{ row }">{{ formatDate.DateTime(row.createTime) }}</template>

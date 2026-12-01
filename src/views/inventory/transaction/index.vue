@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import Selector from "@/views/inventory/transaction/components/selector.vue";
-import ProToolbar from "@/components/ProToolbar.vue";
-import ProTable, { type ProColumn } from "@/components/ProTable.vue"
+import Selector from '@/views/inventory/transaction/components/selector.vue'
+import ProToolbar from '@/components/ProToolbar.vue'
+import ProTable, { type ProColumn } from '@/components/ProTable.vue'
 import { onMounted, ref, reactive } from 'vue'
 import { ElMessage } from 'element-plus'
-import { exportTransaction, getPageTransactionList, importTransaction } from "@/api/inventory/transaction.ts";
-import DetailDialog from "@/views/inventory/transaction/components/detailDialog.vue";
-import type { TransactionListRequest, TransactionListResponse, TransactionVO } from "@/types/inventory/transaction.ts";
-import { formatDate, formatDecimal } from "@/composables/useFormat.ts";
-import PageHeader from "@/components/PageHeader.vue";
+import { exportTransaction, getPageTransactionList, importTransaction } from '@/api/inventory/transaction.ts'
+import DetailDialog from '@/views/inventory/transaction/components/detailDialog.vue'
+import type { TransactionListRequest, TransactionListResponse, TransactionVO } from '@/types/inventory/transaction.ts'
+import { formatDate, formatDecimal } from '@/composables/useFormat.ts'
+import PageHeader from '@/components/PageHeader.vue'
 
 // 注意：库存流水分页参数是 pageNum
 const queryData = reactive<TransactionListRequest>({
@@ -31,7 +31,7 @@ const loadData = async () => {
 
 const columns = ref<ProColumn<TransactionVO>[]>([
   { label: '仓库', prop: 'warehouseName', minWidth: 130 },
-  { label: '物料编码', prop: 'materialCode', width: 220 },
+  { label: '物料编码', prop: 'materialCode', width: 150 },
   { label: '物料名称', prop: 'materialName', minWidth: 140 },
   { label: '类型', prop: 'transactionTypeName', width: 100 },
   { label: '业务类型', prop: 'businessType', width: 100 },
@@ -113,23 +113,49 @@ const handleRowDblclick = (row: TransactionListResponse['records'][number]) => {
 
 <template>
   <div class="transaction-container round">
-    <PageHeader title="库存流水" description="查询物料出入库记录与库存变动轨迹"
-      :summary="`符合筛选条件 ${(tableData?.total ?? 0).toLocaleString()} 条`">
+    <PageHeader
+      title="库存流水"
+      description="查询物料出入库记录与库存变动轨迹"
+      :summary="`符合筛选条件 ${(tableData?.total ?? 0).toLocaleString()} 条`"
+    >
       <template #search>
         <Selector :queryData="queryData" @query="handleQuery" @reset="handleReset" />
       </template>
       <template #toolbar>
-        <ProToolbar :show-add="false" :show-edit="false" :show-delete="false" show-import @import="handleImport"
-          @export="handleExport" @refresh="handleRefresh" />
+        <ProToolbar
+          :show-add="false"
+          :show-edit="false"
+          :show-delete="false"
+          show-import
+          @import="handleImport"
+          @export="handleExport"
+          @refresh="handleRefresh"
+        />
       </template>
     </PageHeader>
     <input ref="fileInput" class="file-input" type="file" accept=".xlsx" @change="handleFileChange" />
     <div class="table round">
-      <ProTable :data="tableData?.records ?? []" :columns="columns" :total="tableData?.total ?? 0"
-        :page="queryData.pageNum" :page-size="queryData.pageSize"
-        @update:page="(p: number) => { queryData.pageNum = p; loadData() }"
-        @update:pageSize="(s: number) => { queryData.pageSize = s; queryData.pageNum = 1; loadData() }"
-        @rowDblclick="handleRowDblclick">
+      <ProTable
+        :data="tableData?.records ?? []"
+        :columns="columns"
+        :total="tableData?.total ?? 0"
+        :page="queryData.pageNum"
+        :page-size="queryData.pageSize"
+        @update:page="
+          (p: number) => {
+            queryData.pageNum = p
+            loadData()
+          }
+        "
+        @update:pageSize="
+          (s: number) => {
+            queryData.pageSize = s
+            queryData.pageNum = 1
+            loadData()
+          }
+        "
+        @rowDblclick="handleRowDblclick"
+      >
         <template #quantity="{ row }">
           <span :class="row.quantity && row.quantity > 0 ? 'qty-in' : 'qty-out'">
             {{ formatDecimal.default(row.quantity, 0) }}

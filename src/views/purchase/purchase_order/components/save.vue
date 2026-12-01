@@ -94,7 +94,7 @@ const submit = async () => {
       <el-row :gutter="18">
         <el-col :span="12">
           <el-form-item label="供应商" prop="supplierId">
-            <SupplierRefer v-model="form.supplierId" />
+            <SupplierRefer v-model="form.supplierId" :display-text="mode === 'edit' ? row?.supplierName : undefined" />
           </el-form-item>
         </el-col>
         <el-col :span="12">

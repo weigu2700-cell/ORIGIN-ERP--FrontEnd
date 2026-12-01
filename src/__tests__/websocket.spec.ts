@@ -5,6 +5,7 @@ import { mount } from '@vue/test-utils'
 import { ElNotification, type NotificationOptions } from 'element-plus'
 import useNotificationStore from '@/stores/notification'
 import { connectWebSocket, disconnectWebSocket } from '@/utils/websocket'
+import { createChatSocket } from '@/utils/chatSocket'
 import { setToken } from '@/utils/auth'
 
 vi.mock('element-plus', () => ({ ElNotification: vi.fn() }))
@@ -24,7 +25,7 @@ class FakeWebSocket {
   onclose: (() => void) | null = null
   close = vi.fn(() => this.onclose?.())
 
-  constructor(_url: string) {
+  constructor(readonly url: URL) {
     FakeWebSocket.instances.push(this)
   }
 
@@ -75,6 +76,39 @@ describe('WebSocket notification bursts', () => {
     disconnectWebSocket()
     localStorage.clear()
     vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+  })
+
+  it('opens the notification socket when the API base is a relative path', () => {
+    vi.stubEnv('VITE_API_URL', '/')
+    vi.stubEnv('VITE_WS_URL', '')
+    connectWebSocket()
+    expect(latestSocket().url.host).toBe(window.location.host)
+    expect(latestSocket().url.pathname).toBe('/ws/notification')
+    expect(latestSocket().url.searchParams.get('token')).toBe('test-token')
+  })
+
+  it('opens the chat socket with the ticket on the same origin in production', async () => {
+    vi.stubEnv('VITE_API_URL', '/')
+    const socket = createChatSocket(
+      {
+        issueTicket: vi.fn().mockResolvedValue({
+          websocketPath: '/ws/chat?ticket=test-ticket',
+          heartbeatSeconds: 30,
+          idleTimeoutSeconds: 90,
+        }),
+      },
+      { onState: vi.fn(), onReady: vi.fn(), onEvent: vi.fn(), onTerminated: vi.fn() },
+    )
+    try {
+      socket.start()
+      await vi.waitFor(() => expect(FakeWebSocket.instances).toHaveLength(1))
+      expect(latestSocket().url.host).toBe(window.location.host)
+      expect(latestSocket().url.pathname).toBe('/ws/chat')
+      expect(latestSocket().url.searchParams.get('ticket')).toBe('test-ticket')
+    } finally {
+      socket.stop()
+    }
   })
 
   it('24 different task notifications produce one live summary and 24 unread items', async () => {

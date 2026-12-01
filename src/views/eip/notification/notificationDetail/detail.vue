@@ -23,6 +23,18 @@ const actionLoading = ref(false)
 const notificationId = computed(() => String(route.params.id ?? ''))
 const typeLabel = computed(() => NotificationType.labelOf(notification.value?.type ?? -1) || '通知')
 const businessReference = computed(() => notification.value?.businessNo || notification.value?.businessId || '')
+const nodeRoutes: Record<string, string> = {
+  SALES_ORDER_PENDING_CONFIRM: '/sales/sales_order',
+  SALES_DELIVERY_PENDING_OUTBOUND: '/sales/sales_delivery',
+  PURCHASE_DEMAND_PENDING_APPROVAL: '/purchase/purchase_demand',
+  PURCHASE_ORDER_PENDING_APPROVAL: '/purchase/purchase_order',
+  PURCHASE_IN_STOCK_PENDING_APPROVAL: '/purchase/purchase_in_stock',
+  PURCHASE_IN_STOCK_PENDING_UPLOAD: '/purchase/purchase_in_stock',
+  PRODUCTION_PICKING_READY: '/product/production_picking',
+  PRODUCTION_REPORT_PENDING_APPROVAL: '/product/production_report',
+  FINISH_WAREHOUSING_PENDING_APPROVAL: '/inventory/finish_warehousing',
+}
+const nodeRoute = computed(() => nodeRoutes[notification.value?.businessType ?? ''])
 
 const typeIcon = computed(() => {
   if (notification.value?.type === NotificationType.WARNING) return WarningFilled
@@ -104,6 +116,7 @@ onMounted(() => {
   <div class="notification-detail-page">
     <PageHeader title="通知详情" description="查看通知内容和处理状态。">
       <template #toolbar>
+        <el-button v-if="nodeRoute" @click="router.push(nodeRoute)">前往业务页面</el-button>
         <el-button text @click="goBack">
           <el-icon><ArrowLeft /></el-icon>
           返回

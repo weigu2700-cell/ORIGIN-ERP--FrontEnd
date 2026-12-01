@@ -7,18 +7,14 @@ import ProToolbar from '@/components/ProToolbar.vue'
 import Selector from './components/selector.vue'
 import DetailDialog from './components/detailDialog.vue'
 import { FinishWarehousingStatus } from '@/constants/enumCode'
-import {
-  approveFinishWarehousing,
-  cancelFinishWarehousing,
-  getPageFinishWarehousing,
-  warehouseFinishWarehousing,
-} from '@/api/inventory/finishWarehousing'
+import { cancelFinishWarehousing, getPageFinishWarehousing } from '@/api/inventory/finishWarehousing'
 import type {
   FinishWarehousing,
   FinishWarehousingPage,
   FinishWarehousingQuery,
 } from '@/types/inventory/finishWarehousing'
 import { formatDate, formatDecimal } from '@/composables/useFormat'
+import { runBatchWorkflow } from '@/api/batchWorkflow'
 
 defineOptions({ name: 'FinishWarehousingPage' })
 
@@ -33,6 +29,7 @@ const queryData = reactive<FinishWarehousingQuery>({
 })
 const tableData = ref<FinishWarehousingPage>()
 const selectedRow = ref<FinishWarehousing>()
+const selectedRows = ref<FinishWarehousing[]>([])
 const detailVisible = ref(false)
 const detailId = ref<string>()
 const statusMap: Record<number, { label: string; type: 'info' | 'primary' | 'success' | 'warning' }> = {
@@ -50,12 +47,10 @@ const cards = computed<ProPageHeaderCard[]>(() =>
   })),
 )
 const workflow = computed(() => {
-  const id = selectedRow.value?.id
-  if (!id) return null
-  if (selectedRow.value?.status === FinishWarehousingStatus.DRAFT)
-    return { label: '审批入库单', action: () => approveFinishWarehousing(id) }
-  if (selectedRow.value?.status === FinishWarehousingStatus.APPROVED)
-    return { label: '执行入库', action: () => warehouseFinishWarehousing(id) }
+  const rows = selectedRows.value
+  if (!rows.length || !rows.every((row) => row.status === rows[0]?.status)) return null
+  if (rows[0]?.status === FinishWarehousingStatus.DRAFT) return { label: '审批入库单', action: 'approve' }
+  if (rows[0]?.status === FinishWarehousingStatus.APPROVED) return { label: '执行入库', action: 'warehouse' }
   return null
 })
 const columns: ProColumn<FinishWarehousing>[] = [
@@ -63,7 +58,7 @@ const columns: ProColumn<FinishWarehousing>[] = [
   { label: '入库单号', prop: 'warehousingNo', minWidth: 180 },
   { label: '生产订单号', prop: 'productionOrderNo', minWidth: 180 },
   { label: '生产报工单号', prop: 'productionReportNo', minWidth: 180 },
-  { label: '物料编码', prop: 'materialCode', width: 220 },
+  { label: '物料编码', prop: 'materialCode', width: 150 },
   { label: '物料名称', prop: 'materialName', minWidth: 140 },
   { label: '入库仓库', prop: 'warehouseName', width: 140 },
   { label: '入库数量', prop: 'warehousingQuantity', width: 110, align: 'right', slot: 'quantity' },
@@ -73,6 +68,7 @@ const columns: ProColumn<FinishWarehousing>[] = [
 
 const loadData = async () => {
   selectedRow.value = undefined
+  selectedRows.value = []
   tableData.value = await getPageFinishWarehousing(queryData)
 }
 
@@ -110,9 +106,12 @@ const openDetail = (row: FinishWarehousing) => {
 const transition = async () => {
   if (!workflow.value) return void ElMessage.warning('请选择可流转的成品入库单')
   try {
-    await ElMessageBox.confirm(`确定${workflow.value.label}吗？`, '成品入库状态流转', { type: 'warning' })
-    await workflow.value.action()
-    ElMessage.success(`${workflow.value.label}成功`)
+    await runBatchWorkflow(
+      'finish-stock',
+      workflow.value.action,
+      workflow.value.label,
+      selectedRows.value.map((row) => ({ id: row.id, number: row.warehousingNo })),
+    )
     await loadData()
   } catch {
     /* 用户取消或请求失败 */
@@ -181,7 +180,12 @@ onMounted(loadData)
             loadData()
           }
         "
-        @selection-change="(rows: FinishWarehousing[]) => (selectedRow = rows[0])"
+        @selection-change="
+          (rows: FinishWarehousing[]) => {
+            selectedRows = rows
+            selectedRow = rows.length === 1 ? rows[0] : undefined
+          }
+        "
         @row-dblclick="openDetail"
       >
         <template #status="{ row }">

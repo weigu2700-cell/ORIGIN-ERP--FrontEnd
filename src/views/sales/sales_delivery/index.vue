@@ -1,13 +1,7 @@
 <script setup lang="ts">
 import ProTable, { type ProColumn } from '@/components/ProTable.vue'
 import { computed, onMounted, ref, reactive } from 'vue'
-import {
-  getPageSalesDelivery,
-  addSalesDelivery,
-  cancelSalesDelivery,
-  completeSalesDelivery,
-  confirmSalesDelivery,
-} from '@/api/sales/salesDelivery'
+import { getPageSalesDelivery, addSalesDelivery, cancelSalesDelivery } from '@/api/sales/salesDelivery'
 import type {
   PageSalesDelivery,
   SalesDeliveryVo,
@@ -21,6 +15,7 @@ import DetailDialog from './components/detailDialog.vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import ProPageHeader, { type ProPageHeaderCard } from '@/components/ProPageHeader.vue'
 import { SalesDeliveryStatus } from '@/constants/enumCode'
+import { runBatchWorkflow } from '@/api/batchWorkflow'
 
 defineOptions({ name: 'SalesDeliveryPage' })
 
@@ -35,6 +30,7 @@ const queryData = reactive<GetPageSalesDelivery>({
 
 const tableData = ref<PageSalesDelivery>()
 const selectedRowId = ref<string>()
+const selectedRows = ref<SalesDeliveryVo[]>([])
 const visible = ref<boolean>(false)
 const detailVisible = ref<boolean>(false)
 const model = ref<'add' | 'edit'>('add')
@@ -63,18 +59,21 @@ const cards = computed<ProPageHeaderCard[]>(() =>
   })),
 )
 const workflow = computed(() => {
-  if (selectedRow.value?.status === SalesDeliveryStatus.DRAFT)
-    return { label: '确认发货单', action: confirmSalesDelivery }
-  if (selectedRow.value?.status === SalesDeliveryStatus.CONFIRMED)
-    return { label: '完成出库', action: completeSalesDelivery }
+  const rows = selectedRows.value
+  if (!rows.length || !rows.every((row) => row.status === rows[0]?.status)) return null
+  if (rows[0]?.status === SalesDeliveryStatus.DRAFT) return { label: '确认发货单', action: 'confirm' }
+  if (rows[0]?.status === SalesDeliveryStatus.CONFIRMED) return { label: '完成出库', action: 'complete' }
   return null
 })
 
 const handleSelectionChange = (rows: SalesDeliveryVo[]) => {
-  selectedRowId.value = rows[0] ? String(rows[0].id) : undefined
+  selectedRows.value = rows
+  selectedRowId.value = rows.length === 1 ? String(rows[0]!.id) : undefined
 }
 
 const loadData = async () => {
+  selectedRows.value = []
+  selectedRowId.value = undefined
   tableData.value = await getPageSalesDelivery(queryData)
 }
 
@@ -137,12 +136,15 @@ const handleDelete = async () => {
 }
 
 const advanceWorkflow = async () => {
-  if (!selectedRow.value || !workflow.value) return void ElMessage.warning('请选择可流转的发货单')
+  if (!selectedRows.value.length || !workflow.value) return void ElMessage.warning('请选择相同状态的发货单')
   const action = workflow.value
   try {
-    await ElMessageBox.confirm(`确定${action.label}吗？`, '发货单状态流转', { type: 'warning' })
-    await action.action(String(selectedRow.value.id))
-    ElMessage.success(`${action.label}成功`)
+    await runBatchWorkflow(
+      'sales-delivery',
+      action.action,
+      action.label,
+      selectedRows.value.map((row) => ({ id: String(row.id), number: row.deliveryNo })),
+    )
     loadData()
   } catch {
     /* 用户取消或请求失败 */

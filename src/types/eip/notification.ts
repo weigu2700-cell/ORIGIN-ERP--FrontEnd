@@ -87,6 +87,7 @@ export interface NotificationItem {
   businessId?: string
   businessNo?: string
   isRead: boolean
+  groupCount?: number
   readTime?: string
   createTime: string
   updateTime?: string

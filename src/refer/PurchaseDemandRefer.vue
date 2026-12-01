@@ -12,11 +12,20 @@ const emit = defineEmits<{
 }>()
 const columns = [
   { prop: 'purchaseDemandNo', label: '采购需求单号', width: 180 },
-  { prop: 'materialId', label: '物料 ID', width: 110 },
+  { prop: 'materialDisplay', label: '物料', minWidth: 150 },
   { prop: 'purchaseQuantity', label: '采购数量', width: 110 },
   { prop: 'status', label: '状态', width: 100 },
 ]
-const fetcher = (params: Record<string, any>) => getPagePurchaseDemand(params as PurchaseDemandQuery)
+const fetcher = async (params: Record<string, any>) => {
+  const page = await getPagePurchaseDemand(params as PurchaseDemandQuery)
+  return {
+    ...page,
+    records: page.records.map((row) => ({
+      ...row,
+      materialDisplay: row.materialName || row.materialCode || '—',
+    })),
+  }
+}
 </script>
 
 <template>

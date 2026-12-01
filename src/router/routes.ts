@@ -112,7 +112,7 @@ function resolveViewComponent(rawPath?: string) {
 
   for (const candidate of new Set(candidates)) {
     const component = module[candidate]
-    if (component) return component
+    if (component) return { component, view: candidate.slice('../views/'.length, -'.vue'.length) }
   }
   return undefined
 }
@@ -129,10 +129,12 @@ export function generateRoutes(menus: MenuItem[], parentPath = ''): RouteRecordR
       : parentPath
 
     const componentPath = menu.component
-    const component = isWorkbenchMenu(menu) ? module['../views/home/home.vue'] : resolveViewComponent(componentPath)
+    const page = isWorkbenchMenu(menu)
+      ? { component: module['../views/home/home.vue'], view: 'home/home' }
+      : resolveViewComponent(componentPath)
 
     // 调试日志：输出未匹配到的组件路径
-    if (componentPath && !component && !hasChildren) {
+    if (componentPath && !page && !hasChildren) {
       console.warn(`[路由匹配失败] 菜单: ${menu.title}, 路径: ${menu.path}, 组件路径: ${componentPath}`)
       console.warn(`[期望路径] ../views/${componentPath}.vue 或 ../views/${componentPath}/index.vue`)
       console.warn(`[正确格式示例] master/production_line/index → ../views/master/production_line/index.vue`)
@@ -141,11 +143,11 @@ export function generateRoutes(menus: MenuItem[], parentPath = ''): RouteRecordR
     const route: RouteRecordRaw = {
       path: routePath,
       name: menu.name,
-      meta: { title: menu.title },
+      meta: { title: menu.title, view: page?.view },
       children: hasChildren ? generateRoutes(menu.children ?? [], nextParentPath) : [],
     }
-    if (component) {
-      route.component = component
+    if (page?.component) {
+      route.component = page.component
     } else if (hasChildren) {
       // 父级菜单：无组件则渲染子路由
       route.component = ParentContainer
@@ -173,6 +175,7 @@ const routes: RouteRecordRaw[] = [
       {
         path: 'home',
         name: 'home',
+        alias: '/dashboard',
         component: () => import('@/views/home/home.vue'),
         meta: { title: '首页' },
       },

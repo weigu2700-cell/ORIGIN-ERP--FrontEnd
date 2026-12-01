@@ -4,15 +4,18 @@ import type { FormInstance, FormRules } from 'element-plus'
 import BaseSaveDialog from '@/components/BaseSaveDialog.vue'
 import ProductionOrderRefer from '@/refer/ProductionOrderRefer.vue'
 import MaterialRefer from '@/refer/MaterialRefer.vue'
+import WarehouseRefer from '@/refer/WarehouseRefer.vue'
 import type { ProductionReportAdd } from '@/types/product/productionReport'
 
 const props = defineProps<{ visible: boolean }>()
 const emit = defineEmits<{ (e: 'cancel'): void; (e: 'submit', value: ProductionReportAdd): void }>()
 const formRef = ref<FormInstance>()
 const materialDisplayText = ref('')
+const usesOrderWarehouse = ref(false)
 const form = reactive<ProductionReportAdd>({
   productionOrderId: '',
   materialId: '',
+  warehouseId: '',
   reportQuantity: 0,
   qualifiedQuantity: 0,
   scrappedQuantity: 0,
@@ -22,8 +25,11 @@ const form = reactive<ProductionReportAdd>({
 const rules: FormRules = {
   productionOrderId: [{ required: true, message: '请选择生产订单', trigger: 'change' }],
   materialId: [{ required: true, message: '请选择物料', trigger: 'change' }],
+  warehouseId: [{ required: true, message: '请选择成品仓库', trigger: 'change' }],
   reportQuantity: [{ required: true, type: 'number', min: 0.0001, message: '报工数量必须大于 0', trigger: 'change' }],
-  qualifiedQuantity: [{ required: true, type: 'number', min: 0, message: '请输入合格数量', trigger: 'change' }],
+  qualifiedQuantity: [
+    { required: true, type: 'number', min: 0.0001, message: '合格数量须大于 0，才能生成入库单', trigger: 'change' },
+  ],
   scrappedQuantity: [{ required: true, type: 'number', min: 0, message: '请输入报废数量', trigger: 'change' }],
 }
 
@@ -34,6 +40,7 @@ watch(
     Object.assign(form, {
       productionOrderId: '',
       materialId: '',
+      warehouseId: '',
       reportQuantity: 0,
       qualifiedQuantity: 0,
       scrappedQuantity: 0,
@@ -41,16 +48,19 @@ watch(
       remark: '',
     })
     materialDisplayText.value = ''
+    usesOrderWarehouse.value = false
     formRef.value?.clearValidate()
   },
 )
 
 const handleProductionOrderChange = (row: Record<string, unknown> | null) => {
   form.materialId = row?.materialId == null ? '' : String(row.materialId)
+  form.warehouseId = row?.warehouseId == null ? '' : String(row.warehouseId)
+  usesOrderWarehouse.value = !!form.warehouseId
   const materialCode = row?.materialCode == null ? '' : String(row.materialCode)
   const materialName = row?.materialName == null ? '' : String(row.materialName)
   materialDisplayText.value = [materialCode, materialName].filter(Boolean).join(' - ')
-  formRef.value?.clearValidate('materialId')
+  formRef.value?.clearValidate(['materialId', 'warehouseId'])
 }
 
 const submit = async () => {
@@ -74,6 +84,14 @@ const submit = async () => {
           </el-form-item>
         </el-col>
       </el-row>
+      <el-form-item label="成品仓库" prop="warehouseId">
+        <el-input v-if="usesOrderWarehouse" model-value="沿用生产订单的目标仓库" readonly />
+        <WarehouseRefer
+          v-else
+          :model-value="form.warehouseId || null"
+          @update:model-value="form.warehouseId = $event == null ? '' : String($event)"
+        />
+      </el-form-item>
       <el-row :gutter="16">
         <el-col :span="8">
           <el-form-item label="报工数量" prop="reportQuantity">

@@ -1,4 +1,5 @@
 import { getToken } from '@/utils/auth'
+import { resolveSocketUrl } from '@/utils/socketUrl'
 import { uuid } from '@/utils/uuid'
 import type { ConnectionState, ImApi, ImEvent } from '@/types/im'
 
@@ -25,18 +26,17 @@ export interface ChatSocketHandlers {
 const STOP_CODES = new Set([1000, 1008, 4401, 4403, 4409])
 
 function resolveUrl(path: string) {
-  const base = String(import.meta.env.VITE_API_URL ?? window.location.origin)
-  // 只允许当前 API 服务器同源的相对路径，不接受任意目标。
-  const url = new URL(path.startsWith('/') ? path : `/${path}`, base)
-  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
-  return url.toString()
+  const endpoint = path.startsWith('/') ? path : `/${path}`
+  // 票据只发送到当前 API 服务器的聊天入口。
+  if (!endpoint.startsWith('/ws/chat?')) throw new Error('聊天 WebSocket 路径无效')
+  return resolveSocketUrl(endpoint)
 }
 
 /**
  * 聊天 WebSocket：REST 换取 60 秒一次性票据 → 连接 → SESSION.READY 后补拉。
  * 断线后指数退避并重新取票；心跳 PING/PONG，超过 idleTimeout 无任何帧则主动重连。
  */
-export function createChatSocket(api: ImApi, handlers: ChatSocketHandlers) {
+export function createChatSocket(api: Pick<ImApi, 'issueTicket'>, handlers: ChatSocketHandlers) {
   let socket: WebSocket | null = null
   let stopped = true
   let attempt = 0

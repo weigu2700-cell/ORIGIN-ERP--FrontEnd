@@ -1,14 +1,8 @@
 <script setup lang="ts">
 import ProTable, { type ProColumn } from '@/components/ProTable.vue'
 import { computed, onMounted, ref, reactive } from 'vue'
-import {
-  getPageProductionOrder,
-  createProductionOrder,
-  cancelProductionOrder,
-  completeProductionOrder,
-  releaseProductionOrder,
-  startProductionOrder,
-} from '@/api/product/productionOrder'
+import { useRoute } from 'vue-router'
+import { getPageProductionOrder, createProductionOrder, cancelProductionOrder } from '@/api/product/productionOrder'
 import type { ProductionOrderVo, ProductionOrderQuery, ProductionOrderAdd } from '@/types/product/productionOrder'
 import type { PageResult } from '@/types/common'
 import ProToolbar from '@/components/ProToolbar.vue'
@@ -19,22 +13,25 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { formatDate, formatDecimal } from '@/composables/useFormat'
 import ProPageHeader, { type ProPageHeaderCard } from '@/components/ProPageHeader.vue'
 import { ProductionOrderStatus } from '@/constants/enumCode'
+import { runBatchWorkflow } from '@/api/batchWorkflow'
 
 defineOptions({ name: 'ProductionOrderPage' })
 
+const { productionOrderNo, status } = useRoute().query
 const queryData = reactive<ProductionOrderQuery>({
   pageNum: 1,
   pageSize: 10,
-  productionOrderNo: '',
+  productionOrderNo: typeof productionOrderNo === 'string' ? productionOrderNo : '',
   productionDemandNo: '',
   materialId: '',
-  status: undefined,
+  status: ProductionOrderStatus.options.find((option) => String(option.value) === status)?.value,
   plannedStartTime: '',
   plannedEndTime: '',
 })
 
 const tableData = ref<PageResult<ProductionOrderVo>>()
 const selectedRowId = ref<string>()
+const selectedRows = ref<ProductionOrderVo[]>([])
 const visible = ref<boolean>(false)
 const detailVisible = ref<boolean>(false)
 const currentDetailId = ref<string>()
@@ -42,24 +39,30 @@ const model = ref<'add' | 'edit'>('add')
 const selectedRow = computed(
   () => tableData.value?.records?.find((item) => String(item.id) === String(selectedRowId.value)) ?? null,
 )
-const workflow = computed(
-  () =>
+const workflow = computed(() => {
+  const rows = selectedRows.value
+  if (!rows.length || !rows.every((row) => row.status === rows[0]?.status)) return null
+  return (
     (
-      ({
-        [ProductionOrderStatus.DRAFT]: { label: '下达生产', action: releaseProductionOrder },
-        [ProductionOrderStatus.RELEASED]: { label: '开始生产', action: startProductionOrder },
-        [ProductionOrderStatus.IN_PROGRESS]: { label: '完成生产', action: completeProductionOrder },
-      }) as const
-    )[selectedRow.value?.status as 0 | 1 | 2],
-)
+      {
+        [ProductionOrderStatus.DRAFT]: { label: '下达生产', action: 'release' },
+        [ProductionOrderStatus.RELEASED]: { label: '开始生产', action: 'start' },
+        [ProductionOrderStatus.IN_PROGRESS]: { label: '完成生产', action: 'complete' },
+      } as const
+    )[rows[0]!.status as 0 | 1 | 2] ?? null
+  )
+})
 
 const handleSelectionChange = (rows: ProductionOrderVo[]) => {
-  selectedRowId.value = rows[0] ? String(rows[0].id) : undefined
+  selectedRows.value = rows
+  selectedRowId.value = rows.length === 1 ? String(rows[0]!.id) : undefined
 }
 
 const formatOptionalDate = (value?: string | null) => (value ? formatDate.DateTime(value) : '-')
 
 const loadData = async () => {
+  selectedRows.value = []
+  selectedRowId.value = undefined
   tableData.value = await getPageProductionOrder(queryData)
 }
 
@@ -67,7 +70,7 @@ const columns = ref<ProColumn<ProductionOrderVo>[]>([
   { label: '状态', prop: 'status', width: 100, slot: 'status' },
   { label: '生产订单号', prop: 'productionOrderNo', width: 180 },
   { label: '需求单号', prop: 'productionDemandNo', width: 180 },
-  { label: '物料编码', prop: 'materialCode', width: 220 },
+  { label: '物料编码', prop: 'materialCode', width: 150 },
   { label: '物料名称', prop: 'materialName', width: 180 },
   { label: '计划数量', prop: 'plannedQuantity', width: 100, slot: 'plannedQuantity' },
   { label: '完工数量', prop: 'completedQuantity', width: 100, slot: 'completedQuantity' },
@@ -168,15 +171,18 @@ const handleAdd = () => {
 }
 
 const advanceWorkflow = async () => {
-  if (!selectedRow.value || !workflow.value) {
+  if (!selectedRows.value.length || !workflow.value) {
     ElMessage.warning('请选择可流转的生产订单')
     return
   }
   const action = workflow.value
   try {
-    await ElMessageBox.confirm(`确定${action.label}吗？`, '生产订单状态流转', { type: 'warning' })
-    await action.action(selectedRow.value.id)
-    ElMessage.success(`${action.label}成功`)
+    await runBatchWorkflow(
+      'production-order',
+      action.action,
+      action.label,
+      selectedRows.value.map((row) => ({ id: row.id, number: row.productionOrderNo })),
+    )
     loadData()
   } catch {
     // 用户取消或请求失败

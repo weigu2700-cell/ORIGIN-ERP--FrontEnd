@@ -1,14 +1,8 @@
 <script setup lang="ts">
 import ProTable, { type ProColumn } from '@/components/ProTable.vue'
 import { computed, onMounted, ref, reactive } from 'vue'
-import {
-  getPageSalesOrder,
-  addSalesOrder,
-  updateSalesOrder,
-  removeSalesOrder,
-  confirmSalesOrder,
-  cancelSalesOrder,
-} from '@/api/sales/salesOrder'
+import { useRoute } from 'vue-router'
+import { getPageSalesOrder, addSalesOrder, updateSalesOrder, removeSalesOrder } from '@/api/sales/salesOrder'
 import type {
   PageSalesOrder,
   SalesOrderVo,
@@ -23,19 +17,22 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { formatDecimal } from '@/composables/useFormat'
 import ProPageHeader, { type ProPageHeaderCard } from '@/components/ProPageHeader.vue'
 import { SalesOrderStatus } from '@/constants/enumCode'
+import { runBatchWorkflow } from '@/api/batchWorkflow'
 
 defineOptions({ name: 'SalesOrderPage' })
 
+const { orderNo, status } = useRoute().query
 const queryData = reactive<GetPageSalesOrderQuery>({
   pageNum: 1,
   pageSize: 10,
-  orderNo: '',
+  orderNo: typeof orderNo === 'string' ? orderNo : '',
   customerId: '',
-  status: null,
+  status: SalesOrderStatus.options.find((option) => String(option.value) === status)?.value ?? null,
 })
 
 const tableData = ref<PageSalesOrder>()
 const selectedRowId = ref<string>()
+const selectedRows = ref<SalesOrderVo[]>([])
 const visible = ref<boolean>(false)
 const detailVisible = ref<boolean>(false)
 const currentDetailId = ref<string>()
@@ -45,10 +42,13 @@ const selectedRow = computed(
 )
 
 const handleSelectionChange = (rows: SalesOrderVo[]) => {
-  selectedRowId.value = rows[0] ? String(rows[0].id) : undefined
+  selectedRows.value = rows
+  selectedRowId.value = rows.length === 1 ? String(rows[0]!.id) : undefined
 }
 
 const loadData = async () => {
+  selectedRows.value = []
+  selectedRowId.value = undefined
   tableData.value = await getPageSalesOrder(queryData)
 }
 
@@ -82,8 +82,10 @@ const cards = computed<ProPageHeaderCard[]>(() =>
   })),
 )
 const workflow = computed(() => {
-  if (selectedRow.value?.status === SalesOrderStatus.DRAFT) return { label: '确认订单', action: confirmSalesOrder }
-  if (selectedRow.value?.status === SalesOrderStatus.CONFIRMED) return { label: '取消订单', action: cancelSalesOrder }
+  const rows = selectedRows.value
+  if (!rows.length || !rows.every((row) => row.status === rows[0]?.status)) return null
+  if (rows[0]?.status === SalesOrderStatus.DRAFT) return { label: '确认订单', action: 'confirm' }
+  if (rows[0]?.status === SalesOrderStatus.CONFIRMED) return { label: '取消订单', action: 'cancel' }
   return null
 })
 
@@ -147,12 +149,15 @@ const handleDelete = async () => {
 }
 
 const advanceWorkflow = async () => {
-  if (!selectedRow.value || !workflow.value) return void ElMessage.warning('请选择可流转的销售订单')
+  if (!selectedRows.value.length || !workflow.value) return void ElMessage.warning('请选择相同状态的销售订单')
   const action = workflow.value
   try {
-    await ElMessageBox.confirm(`确定${action.label}吗？`, '销售订单状态流转', { type: 'warning' })
-    await action.action(selectedRow.value.id)
-    ElMessage.success(`${action.label}成功`)
+    await runBatchWorkflow(
+      'sales-order',
+      action.action,
+      action.label,
+      selectedRows.value.map((row) => ({ id: row.id, number: row.orderNo })),
+    )
     loadData()
   } catch {
     /* 用户取消或请求失败 */

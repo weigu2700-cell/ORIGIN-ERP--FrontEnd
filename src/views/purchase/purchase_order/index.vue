@@ -1,21 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { useRoute } from 'vue-router'
+import { ElMessage } from 'element-plus'
 import ProPageHeader, { type ProPageHeaderCard } from '@/components/ProPageHeader.vue'
 import ProToolbar from '@/components/ProToolbar.vue'
 import ProTable, { type ProColumn } from '@/components/ProTable.vue'
 import Selector from './components/selector.vue'
 import SaveDialog from './components/save.vue'
 import DetailDialog from './components/detail.vue'
-import {
-  approvePurchaseOrder,
-  closePurchaseOrder,
-  createPurchaseOrder,
-  getPagePurchaseOrder,
-  receivePurchaseOrder,
-  shipPurchaseOrder,
-  updatePurchaseOrder,
-} from '@/api/purchase/purchaseOrder'
+import { createPurchaseOrder, getPagePurchaseOrder, updatePurchaseOrder } from '@/api/purchase/purchaseOrder'
 import type {
   PurchaseOrderAdd,
   PurchaseOrderQuery,
@@ -23,19 +16,22 @@ import type {
   PurchaseOrderUpdate,
 } from '@/types/purchase/purchaseOrder'
 import type { PageResult } from '@/types/common'
+import { runBatchWorkflow } from '@/api/batchWorkflow'
 import { formatDate, formatDecimal } from '@/composables/useFormat'
 import { PurchaseOrderStatus } from '@/constants/enumCode'
 
+const { purchaseOrderNo, status } = useRoute().query
 const queryData = reactive<PurchaseOrderQuery>({
   pageNum: 1,
   pageSize: 10,
-  purchaseOrderNo: '',
+  purchaseOrderNo: typeof purchaseOrderNo === 'string' ? purchaseOrderNo : '',
   materialId: '',
   supplierId: '',
-  status: '',
+  status: PurchaseOrderStatus.options.find((option) => String(option.value) === status)?.value ?? '',
 })
 const tableData = ref<PageResult<PurchaseOrderVo>>()
 const selectedRow = ref<PurchaseOrderVo | null>(null)
+const selectedRows = ref<PurchaseOrderVo[]>([])
 const saveVisible = ref(false)
 const saveMode = ref<'add' | 'edit'>('add')
 const detailVisible = ref(false)
@@ -61,7 +57,12 @@ const workflowMap: Partial<Record<number, { label: string; next: number }>> = {
   [PurchaseOrderStatus.SHIPPED]: { label: '确认收货', next: PurchaseOrderStatus.RECEIVED },
   [PurchaseOrderStatus.RECEIVED]: { label: '关闭订单', next: PurchaseOrderStatus.CLOSED },
 }
-const workflow = computed(() => workflowMap[selectedRow.value?.status ?? -1] ?? null)
+const workflow = computed(() => {
+  const rows = selectedRows.value
+  return rows.length && rows.every((row) => row.status === rows[0]?.status)
+    ? (workflowMap[rows[0]!.status] ?? null)
+    : null
+})
 const statusMap: Record<number, { label: string; type: 'info' | 'primary' | 'warning' | 'success' | 'danger' }> = {
   [PurchaseOrderStatus.DRAFT]: { label: '草稿', type: 'info' },
   [PurchaseOrderStatus.APPROVED]: { label: '已审批', type: 'primary' },
@@ -73,8 +74,8 @@ const columns: ProColumn<PurchaseOrderVo>[] = [
   { label: '状态', prop: 'status', width: 100, slot: 'status' },
   { label: '采购订单号', prop: 'purchaseOrderNo', minWidth: 180 },
   { label: '采购需求单号', prop: 'purchaseDemandNo', minWidth: 180 },
-  { label: '供应商', prop: 'supplierName', minWidth: 150 },
-  { label: '物料编码', prop: 'materialCode', width: 220 },
+  { label: '供应商', prop: 'supplierName', minWidth: 150, slot: 'supplier' },
+  { label: '物料编码', prop: 'materialCode', width: 150 },
   { label: '物料名称', prop: 'materialName', minWidth: 150 },
   { label: '计划数量', prop: 'plannedQuantity', width: 110, slot: 'plannedQuantity' },
   { label: '到货数量', prop: 'completeQuantity', width: 110, slot: 'completeQuantity' },
@@ -85,6 +86,7 @@ const columns: ProColumn<PurchaseOrderVo>[] = [
 
 const loadData = async () => {
   selectedRow.value = null
+  selectedRows.value = []
   tableData.value = await getPagePurchaseOrder(queryData)
 }
 
@@ -130,16 +132,23 @@ const submit = async (data: PurchaseOrderAdd | PurchaseOrderUpdate) => {
 }
 
 const advanceWorkflow = async () => {
-  if (!selectedRow.value || !workflow.value) return void ElMessage.warning('请选择可流转的采购订单')
+  if (!selectedRows.value.length || !workflow.value) return void ElMessage.warning('请选择相同状态的采购订单')
   const action = workflow.value
   try {
-    await ElMessageBox.confirm(`确定${action.label}吗？`, '状态流转', { type: 'warning' })
-    const id = selectedRow.value.id
-    if (action.next === PurchaseOrderStatus.APPROVED) await approvePurchaseOrder(id)
-    else if (action.next === PurchaseOrderStatus.SHIPPED) await shipPurchaseOrder(id)
-    else if (action.next === PurchaseOrderStatus.RECEIVED) await receivePurchaseOrder(id)
-    else await closePurchaseOrder(id)
-    ElMessage.success(`${action.label}成功`)
+    const operation =
+      action.next === PurchaseOrderStatus.APPROVED
+        ? 'approve'
+        : action.next === PurchaseOrderStatus.SHIPPED
+          ? 'ship'
+          : action.next === PurchaseOrderStatus.RECEIVED
+            ? 'receive'
+            : 'close'
+    await runBatchWorkflow(
+      'purchase-order',
+      operation,
+      action.label,
+      selectedRows.value.map((row) => ({ id: row.id, number: row.purchaseOrderNo })),
+    )
     loadData()
   } catch {
     /* 用户取消或请求失败 */
@@ -195,7 +204,12 @@ onMounted(loadData)
             loadData()
           }
         "
-        @selection-change="(rows: PurchaseOrderVo[]) => (selectedRow = rows[0] ?? null)"
+        @selection-change="
+          (rows: PurchaseOrderVo[]) => {
+            selectedRows = rows
+            selectedRow = rows.length === 1 ? rows[0]! : null
+          }
+        "
         @row-dblclick="openDetail"
       >
         <template #status="{ row }">
@@ -203,6 +217,7 @@ onMounted(loadData)
             {{ statusMap[row.status]?.label ?? row.status }}
           </el-tag>
         </template>
+        <template #supplier="{ row }">{{ row.supplierName || '待选择供应商' }}</template>
         <template #plannedQuantity="{ row }">{{ formatDecimal.default(row.plannedQuantity, 4) }}</template>
         <template #completeQuantity="{ row }">{{ formatDecimal.default(row.completeQuantity, 4) }}</template>
         <template #totalAmount="{ row }">¥ {{ formatDecimal.thousand(row.totalAmount, 2) }}</template>

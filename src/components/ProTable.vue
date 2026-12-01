@@ -1,6 +1,6 @@
 <script setup lang="ts" generic="T extends object">
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
-import ProPagination from "@/components/ProPagination.vue";
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import ProPagination from '@/components/ProPagination.vue'
 
 export interface ProColumn<T extends object> {
   label: string
@@ -13,18 +13,21 @@ export interface ProColumn<T extends object> {
   slot?: string
 }
 
-const props = withDefaults(defineProps<{
-  data: T[]
-  columns: ProColumn<T>[]
-  total: number
-  page: number
-  pageSize: number
-  pageSizes?: number[]
-  showSelection?: boolean
-}>(), {
-  pageSizes: () => [10, 20, 50, 100],
-  showSelection: true,
-})
+const props = withDefaults(
+  defineProps<{
+    data: T[]
+    columns: ProColumn<T>[]
+    total: number
+    page: number
+    pageSize: number
+    pageSizes?: number[]
+    showSelection?: boolean
+  }>(),
+  {
+    pageSizes: () => [10, 20, 50, 100],
+    showSelection: true,
+  },
+)
 
 const emit = defineEmits<{
   (e: 'update:page', page: number): void
@@ -81,20 +84,41 @@ onBeforeUnmount(() => resizeObserver?.disconnect())
 
 <template>
   <div ref="containerRef" class="pro-table-container">
-    <el-table ref="tableRef" :data="props.data" :max-height="tableHeight" style="width: 100%" class="pro-table round"
-      @selection-change="handleSelectionChange" @row-dblclick="(row: T) => emit('rowDblclick', row)">
+    <el-table
+      ref="tableRef"
+      :data="props.data"
+      :max-height="tableHeight"
+      style="width: 100%"
+      class="pro-table round"
+      @selection-change="handleSelectionChange"
+      @row-dblclick="(row: T) => emit('rowDblclick', row)"
+    >
       <el-table-column v-if="props.showSelection" type="selection" width="55" />
-      <el-table-column v-for="column in tableColumns" :key="column.prop" :prop="column.prop" :label="column.label"
-        :width="column.width" :min-width="column.minWidth" :sortable="column.sortable" :fixed="column.fixed"
-        :align="column.align">
+      <el-table-column
+        v-for="column in tableColumns"
+        :key="column.prop"
+        :prop="column.prop"
+        :label="column.label"
+        :width="column.width"
+        :min-width="column.minWidth"
+        :sortable="column.sortable"
+        :fixed="column.fixed"
+        :align="column.align"
+        show-overflow-tooltip
+      >
         <template v-if="column.slot && $slots[column.slot]" #default="{ row }">
           <slot :name="column.slot" :row="row" />
         </template>
       </el-table-column>
     </el-table>
-    <ProPagination :total="props.total" :page="props.page" :page-size="props.pageSize" :page-sizes="props.pageSizes"
+    <ProPagination
+      :total="props.total"
+      :page="props.page"
+      :page-size="props.pageSize"
+      :page-sizes="props.pageSizes"
       @update:page="(p: number) => emit('update:page', p)"
-      @update:pageSize="(s: number) => emit('update:pageSize', s)" />
+      @update:pageSize="(s: number) => emit('update:pageSize', s)"
+    />
   </div>
 </template>
 

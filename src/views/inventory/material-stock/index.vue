@@ -34,7 +34,7 @@ const loadData = async () => {
 }
 
 const columns = ref<ProColumn<MaterialStockVO>[]>([
-  { label: '物料编码', prop: 'materialCode', width: 220 },
+  { label: '物料编码', prop: 'materialCode', width: 150 },
   { label: '物料名称', prop: 'materialName', minWidth: 160 },
   { label: '仓库', prop: 'warehouseName', minWidth: 140 },
   { label: '在库量', prop: 'onHand', width: 100, slot: 'onHand' },

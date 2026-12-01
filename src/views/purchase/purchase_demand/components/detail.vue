@@ -22,7 +22,7 @@ const fields = computed(() =>
     ? [
         { label: '需求单号', value: detail.value.purchaseDemandNo },
         { label: '状态', value: statusMap[detail.value.status] ?? detail.value.status },
-        { label: '物料 ID', value: detail.value.materialId },
+        { label: '物料', value: detail.value.materialName || detail.value.materialCode || '—' },
         { label: '采购数量', value: formatDecimal.default(detail.value.purchaseQuantity, 0) },
         { label: '来源类型', value: sourceMap[detail.value.sourceType] ?? detail.value.sourceType },
         { label: '来源单号', value: detail.value.sourceNo },

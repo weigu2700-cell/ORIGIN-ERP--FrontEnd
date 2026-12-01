@@ -9,10 +9,8 @@ import SaveDialog from './components/saveDialog.vue'
 import DetailDialog from './components/detailDialog.vue'
 import { ProductionReportStatus } from '@/constants/enumCode'
 import {
-  approveProductionReport,
   cancelProductionReport,
   createProductionReport,
-  finishProductionReport,
   getPageProductionReport,
   rejectProductionReport,
 } from '@/api/product/productionReport'
@@ -23,6 +21,7 @@ import type {
   ProductionReportQuery,
 } from '@/types/product/productionReport'
 import { formatDate, formatDecimal } from '@/composables/useFormat'
+import { runBatchWorkflow } from '@/api/batchWorkflow'
 
 defineOptions({ name: 'ProductionReportPage' })
 
@@ -36,6 +35,7 @@ const queryData = reactive<ProductionReportQuery>({
 })
 const tableData = ref<ProductionReportPage>()
 const selectedRow = ref<ProductionReport>()
+const selectedRows = ref<ProductionReport[]>([])
 const saveVisible = ref(false)
 const detailVisible = ref(false)
 const detailId = ref<string>()
@@ -55,19 +55,17 @@ const cards = computed<ProPageHeaderCard[]>(() =>
   })),
 )
 const workflow = computed(() => {
-  const id = selectedRow.value?.id
-  if (!id) return null
-  if (selectedRow.value?.status === ProductionReportStatus.DRAFT)
-    return { label: '审批报工', action: () => approveProductionReport(id) }
-  if (selectedRow.value?.status === ProductionReportStatus.APPROVED)
-    return { label: '完成报工', action: () => finishProductionReport(id) }
+  const rows = selectedRows.value
+  if (!rows.length || !rows.every((row) => row.status === rows[0]?.status)) return null
+  if (rows[0]?.status === ProductionReportStatus.DRAFT) return { label: '审批报工', action: 'approve' }
+  if (rows[0]?.status === ProductionReportStatus.APPROVED) return { label: '完成报工', action: 'finish' }
   return null
 })
 const columns: ProColumn<ProductionReport>[] = [
   { label: '状态', prop: 'status', width: 100, slot: 'status' },
   { label: '报工单号', prop: 'productionReportNo', minWidth: 180 },
   { label: '生产订单号', prop: 'productionOrderNo', minWidth: 180 },
-  { label: '物料编码', prop: 'materialCode', width: 220 },
+  { label: '物料编码', prop: 'materialCode', width: 150 },
   { label: '物料名称', prop: 'materialName', minWidth: 140 },
   { label: '报工数量', prop: 'reportQuantity', width: 110, align: 'right', slot: 'reportQuantity' },
   { label: '合格数量', prop: 'qualifiedQuantity', width: 110, align: 'right', slot: 'qualifiedQuantity' },
@@ -78,6 +76,7 @@ const columns: ProColumn<ProductionReport>[] = [
 
 const loadData = async () => {
   selectedRow.value = undefined
+  selectedRows.value = []
   tableData.value = await getPageProductionReport(queryData)
 }
 
@@ -120,9 +119,12 @@ const submit = async (value: ProductionReportAdd) => {
 const transition = async () => {
   if (!workflow.value) return void ElMessage.warning('请选择可流转的生产报工单')
   try {
-    await ElMessageBox.confirm(`确定${workflow.value.label}吗？`, '生产报工状态流转', { type: 'warning' })
-    await workflow.value.action()
-    ElMessage.success(`${workflow.value.label}成功`)
+    await runBatchWorkflow(
+      'production-report',
+      workflow.value.action,
+      workflow.value.label,
+      selectedRows.value.map((row) => ({ id: row.id, number: row.productionReportNo })),
+    )
     loadData()
   } catch {
     /* 用户取消或请求失败 */
@@ -207,7 +209,12 @@ onMounted(loadData)
             loadData()
           }
         "
-        @selection-change="(rows: ProductionReport[]) => (selectedRow = rows[0])"
+        @selection-change="
+          (rows: ProductionReport[]) => {
+            selectedRows = rows
+            selectedRow = rows.length === 1 ? rows[0] : undefined
+          }
+        "
         @row-dblclick="openDetail"
       >
         <template #status="{ row }">

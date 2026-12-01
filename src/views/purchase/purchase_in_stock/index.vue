@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import { Search } from '@element-plus/icons-vue'
 import ProPageHeader, { type ProPageHeaderCard } from '@/components/ProPageHeader.vue'
 import ProToolbar from '@/components/ProToolbar.vue'
@@ -8,7 +8,8 @@ import ProTable, { type ProColumn } from '@/components/ProTable.vue'
 import SearchDialog from './components/SearchDialog.vue'
 import DetailDialog from './components/detail.vue'
 import UploadDialog from './components/uploadDialog.vue'
-import { approvePurchaseInStock, getPagePurchaseInStock, uploadPurchaseInStock } from '@/api/purchase/purchaseInStock'
+import { getPagePurchaseInStock, uploadPurchaseInStock } from '@/api/purchase/purchaseInStock'
+import { runBatchWorkflow } from '@/api/batchWorkflow'
 import type { PurchaseInStock, PurchaseInStockQuery, PurchaseInStockUpload } from '@/types/purchase/purchaseInStock'
 import type { PageResult } from '@/types/common'
 import { formatDate, formatDecimal } from '@/composables/useFormat'
@@ -17,6 +18,7 @@ import { PurchaseInStockStatus, PurchaseInStockType } from '@/constants/enumCode
 defineOptions({ name: 'PurchaseInStockPage' })
 
 const selectedId = ref<string>()
+const selectedRows = ref<PurchaseInStock[]>([])
 const detailVisible = ref(false)
 const uploadVisible = ref(false)
 const searchVisible = ref(false)
@@ -69,9 +71,10 @@ const inTypeMap: Record<number, string> = {
   [PurchaseInStockType.PURCHASE_GIFT]: '赠品入库',
 }
 const workflow = computed(() => {
-  if (selectedRow.value?.status === PurchaseInStockStatus.DRAFT)
-    return { label: '审核入库单', kind: 'approve' as const }
-  if (selectedRow.value?.status === PurchaseInStockStatus.APPROVED)
+  const rows = selectedRows.value
+  if (!rows.length || !rows.every((row) => row.status === rows[0]?.status)) return null
+  if (rows[0]?.status === PurchaseInStockStatus.DRAFT) return { label: '审核入库单', kind: 'approve' as const }
+  if (rows.length === 1 && rows[0]?.status === PurchaseInStockStatus.APPROVED)
     return { label: '上架入库', kind: 'upload' as const }
   return null
 })
@@ -81,7 +84,7 @@ const columns: ProColumn<PurchaseInStock>[] = [
   { label: '入库单号', prop: 'purchaseInStockNo', width: 170 },
   { label: '采购订单号', prop: 'purchaseOrderNo', width: 170 },
   { label: '供应商', prop: 'supplierName', minWidth: 150 },
-  { label: '物料编码', prop: 'materialCode', width: 220 },
+  { label: '物料编码', prop: 'materialCode', width: 150 },
   { label: '物料名称', prop: 'materialName', minWidth: 150 },
   { label: '仓库', prop: 'warehouseName', width: 130, slot: 'warehouseName' },
   { label: '库位', prop: 'storageLocation', width: 110, slot: 'storageLocation' },
@@ -94,6 +97,7 @@ const columns: ProColumn<PurchaseInStock>[] = [
 
 const loadData = async () => {
   selectedId.value = undefined
+  selectedRows.value = []
   const res = await getPagePurchaseInStock(queryData)
   tableData.value = { ...res, pages: res.pages ?? Math.ceil(res.total / Math.max(res.size, 1)) }
 }
@@ -134,17 +138,18 @@ const openDetail = (row: PurchaseInStock) => {
 }
 
 const advanceWorkflow = async () => {
-  if (!selectedRow.value || !workflow.value) return void ElMessage.warning('请选择可流转的入库单')
+  if (!selectedRows.value.length || !workflow.value) return void ElMessage.warning('请选择相同状态的入库单')
   if (workflow.value.kind === 'upload') {
     uploadVisible.value = true
     return
   }
   try {
-    await ElMessageBox.confirm('审核后入库单将进入待上架状态，确定审核吗？', '审核入库单', {
-      type: 'warning',
-    })
-    await approvePurchaseInStock(selectedRow.value.id)
-    ElMessage.success('审核成功')
+    await runBatchWorkflow(
+      'purchase-stock',
+      'approve',
+      '审核入库单',
+      selectedRows.value.map((row) => ({ id: row.id, number: row.purchaseInStockNo })),
+    )
     loadData()
   } catch {
     /* 用户取消或请求失败 */
@@ -218,7 +223,12 @@ onMounted(loadData)
             loadData()
           }
         "
-        @selection-change="(rows: PurchaseInStock[]) => (selectedId = rows[0]?.id)"
+        @selection-change="
+          (rows: PurchaseInStock[]) => {
+            selectedRows = rows
+            selectedId = rows.length === 1 ? rows[0]?.id : undefined
+          }
+        "
         @row-dblclick="openDetail"
       >
         <template #status="{ row }">

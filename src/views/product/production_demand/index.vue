@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import ProTable, { type ProColumn } from '@/components/ProTable.vue'
 import { computed, onMounted, ref, reactive } from 'vue'
+import { useRoute } from 'vue-router'
 import { getPageProductionDemand } from '@/api/product/productionDemand'
 import type { ProductionDemandVo, ProductionDemandQuery } from '@/types/product/productionDemand'
 import type { PageResult } from '@/types/common'
@@ -11,13 +12,14 @@ import { formatDecimal } from '@/composables/useFormat'
 import ProPageHeader, { type ProPageHeaderCard } from '@/components/ProPageHeader.vue'
 import { ProductionDemandStatus, ProductionSourceType } from '@/constants/enumCode'
 
+const { status } = useRoute().query
 const queryData = reactive<ProductionDemandQuery>({
   pageNum: 1,
   pageSize: 10,
   demandNo: '',
   materialId: '',
   sourceType: '',
-  status: '',
+  status: ProductionDemandStatus.options.find((option) => String(option.value) === status)?.value ?? '',
 })
 
 const tableData = ref<PageResult<ProductionDemandVo>>()
@@ -36,7 +38,7 @@ const loadData = async () => {
 const columns = ref<ProColumn<ProductionDemandVo>[]>([
   { label: '状态', prop: 'status', width: 100, slot: 'status' },
   { label: '需求单号', prop: 'demandNo', width: 180 },
-  { label: '物料编码', prop: 'materialCode', width: 220 },
+  { label: '物料编码', prop: 'materialCode', width: 150 },
   { label: '物料名称', prop: 'materialName', width: 160 },
   { label: '数量', prop: 'quantity', width: 100, slot: 'quantity' },
   { label: '来源类型', prop: 'sourceType', width: 120, slot: 'sourceType' },

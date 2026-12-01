@@ -1,22 +1,19 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import ProPageHeader, { type ProPageHeaderCard } from '@/components/ProPageHeader.vue'
 import ProToolbar from '@/components/ProToolbar.vue'
 import ProTable, { type ProColumn } from '@/components/ProTable.vue'
 import Selector from './components/selector.vue'
 import DetailDialog from './components/detailDialog.vue'
-import {
-  approveProductionPicking,
-  confirmProductionPicking,
-  getPageProductionPicking,
-} from '@/api/product/productionPicking'
+import { getPageProductionPicking } from '@/api/product/productionPicking'
 import type {
   ProductionPicking,
   ProductionPickingQuery,
   ProductionPickingStatus,
 } from '@/types/product/productionPicking'
 import type { PageResult } from '@/types/common'
+import { runBatchWorkflow } from '@/api/batchWorkflow'
 import { formatDate, formatDecimal } from '@/composables/useFormat'
 import { ProductionPickingStatus as ProductionPickingStatusCode } from '@/constants/enumCode'
 
@@ -25,6 +22,7 @@ defineOptions({ name: 'ProductionPickingPage' })
 const queryData = reactive<ProductionPickingQuery>({ pageNum: 1, pageSize: 10, status: '' })
 const tableData = ref<PageResult<ProductionPicking>>()
 const selectedRow = ref<ProductionPicking | null>(null)
+const selectedRows = ref<ProductionPicking[]>([])
 const detailRow = ref<ProductionPicking | null>(null)
 const detailVisible = ref(false)
 const statusOptions = [
@@ -49,7 +47,9 @@ const cards = computed<ProPageHeaderCard[]>(() =>
   })),
 )
 const workflow = computed(() => {
-  const status = selectedRow.value?.status
+  const rows = selectedRows.value
+  if (!rows.length || !rows.every((row) => row.status === rows[0]?.status)) return null
+  const status = rows[0]?.status
   if (status === ProductionPickingStatusCode.DRAFT) return { label: '审核领料单', action: 'approve' as const }
   if (status === ProductionPickingStatusCode.APPROVED) return { label: '确认领料', action: 'confirm' as const }
   return null
@@ -60,7 +60,7 @@ const columns: ProColumn<ProductionPicking>[] = [
   { label: '领料单号', prop: 'pickingNo', minWidth: 180 },
   { label: '生产订单号', prop: 'productionOrderNo', minWidth: 180 },
   { label: '采购需求单号', prop: 'purchaseDemandNo', minWidth: 180, slot: 'purchaseDemandNo' },
-  { label: '物料编码', prop: 'materialCode', width: 220 },
+  { label: '物料编码', prop: 'materialCode', width: 150 },
   { label: '物料名称', prop: 'materialName', minWidth: 160 },
   { label: '领料仓库', prop: 'warehouseName', minWidth: 140, slot: 'warehouseName' },
   {
@@ -76,6 +76,7 @@ const columns: ProColumn<ProductionPicking>[] = [
 
 const loadData = async () => {
   selectedRow.value = null
+  selectedRows.value = []
   tableData.value = await getPageProductionPicking(queryData)
 }
 
@@ -111,13 +112,15 @@ const openDetail = (row: ProductionPicking) => {
 }
 
 const advanceWorkflow = async () => {
-  if (!selectedRow.value || !workflow.value) return void ElMessage.warning('请选择可操作的领料单')
+  if (!selectedRows.value.length || !workflow.value) return void ElMessage.warning('请选择相同状态的领料单')
   const action = workflow.value
   try {
-    await ElMessageBox.confirm(`确定${action.label}吗？`, '领料单状态流转', { type: 'warning' })
-    if (action.action === 'approve') await approveProductionPicking(selectedRow.value.id)
-    else await confirmProductionPicking(selectedRow.value.id)
-    ElMessage.success(`${action.label}成功`)
+    await runBatchWorkflow(
+      'production-picking',
+      action.action,
+      action.label,
+      selectedRows.value.map((row) => ({ id: row.id, number: row.pickingNo })),
+    )
     loadData()
   } catch {
     /* 用户取消或请求失败 */
@@ -173,7 +176,12 @@ onMounted(loadData)
             loadData()
           }
         "
-        @selection-change="(rows: ProductionPicking[]) => (selectedRow = rows[0] ?? null)"
+        @selection-change="
+          (rows: ProductionPicking[]) => {
+            selectedRows = rows
+            selectedRow = rows.length === 1 ? rows[0]! : null
+          }
+        "
         @row-dblclick="openDetail"
       >
         <template #status="{ row }">

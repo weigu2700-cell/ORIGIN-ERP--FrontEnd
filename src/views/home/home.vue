@@ -1,12 +1,35 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import type { EChartsCoreOption } from 'echarts/core'
+import { RouterLink, useRouter } from 'vue-router'
+import type { LocationQueryRaw } from 'vue-router'
+import { graphic, type EChartsCoreOption } from 'echarts/core'
 import { ArrowRight, Box, DataAnalysis, Goods, Refresh, ShoppingCart, Van } from '@element-plus/icons-vue'
 import BaseChart from '@/components/BaseChart.vue'
 import { getDashboardOverview, type DashboardOverview } from '@/api/dashboard'
 import { formatDate } from '@/composables/useFormat'
+import {
+  ProductionDemandStatus,
+  ProductionOrderStatus,
+  PurchaseOrderStatus,
+  SalesOrderStatus,
+} from '@/constants/enumCode'
 
 defineOptions({ name: 'BusinessDashboard' })
+
+const menuRoutes = useRouter().getRoutes()
+const views = {
+  productionDemand: 'product/production_demand/index',
+  productionOrder: 'product/production_order/index',
+  purchaseOrder: 'purchase/purchase_order/index',
+  salesOrder: 'sales/sales_order/index',
+  inventoryTransaction: 'inventory/transaction/index',
+}
+
+// The same view can have a different path in each organization's menu.
+const menuLink = (view: string, query?: LocationQueryRaw) => {
+  const name = menuRoutes.find((route) => route.meta.view === view)?.name
+  return name ? { name, query } : undefined
+}
 
 const loading = ref(false)
 const loadError = ref(false)
@@ -45,7 +68,7 @@ const metrics = computed(() => [
     note: '等待安排生产',
     icon: DataAnalysis,
     tone: 'blue',
-    path: '/product/productionDemand',
+    to: menuLink(views.productionDemand, { status: ProductionDemandStatus.PENDING }),
   },
   {
     label: '生产中订单',
@@ -53,7 +76,7 @@ const metrics = computed(() => [
     note: `另有 ${overview.value.productionOrderStatusCount['0'] ?? 0} 张草稿`,
     icon: Box,
     tone: 'violet',
-    path: '/product/productionOrder',
+    to: menuLink(views.productionOrder, { status: ProductionOrderStatus.IN_PROGRESS }),
   },
   {
     label: '采购在途',
@@ -61,7 +84,7 @@ const metrics = computed(() => [
     note: `${overview.value.draftPurchaseOrderCount} 张待审批`,
     icon: Van,
     tone: 'orange',
-    path: '/purchase/purchaseOrder',
+    to: menuLink(views.purchaseOrder, { status: PurchaseOrderStatus.SHIPPED }),
   },
   {
     label: '销售待发货',
@@ -69,13 +92,13 @@ const metrics = computed(() => [
     note: '已确认销售订单',
     icon: ShoppingCart,
     tone: 'green',
-    path: '/sales/salesOrder',
+    to: menuLink(views.salesOrder, { status: SalesOrderStatus.CONFIRMED }),
   },
 ])
 
 const taskOption = computed<EChartsCoreOption>(() => ({
   color: ['#245b78'],
-  tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+  tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: '{b}<br/>{c} 张' },
   grid: { left: 16, right: 24, top: 12, bottom: 8, containLabel: true },
   xAxis: {
     type: 'value',
@@ -93,8 +116,14 @@ const taskOption = computed<EChartsCoreOption>(() => ({
     {
       type: 'bar',
       barWidth: 14,
-      itemStyle: { borderRadius: [0, 4, 4, 0] },
-      label: { show: true, position: 'right', color: '#475569' },
+      itemStyle: {
+        borderRadius: [0, 4, 4, 0],
+        color: new graphic.LinearGradient(0, 0, 1, 0, [
+          { offset: 0, color: '#245b78' },
+          { offset: 1, color: '#5c8ba0' },
+        ]),
+      },
+      label: { show: true, position: 'right', color: '#475569', formatter: '{c} 张' },
       data: [
         overview.value.confirmedSalesOrderCount,
         overview.value.draftPurchaseOrderCount,
@@ -132,6 +161,81 @@ const productionOption = computed<EChartsCoreOption>(() => ({
 
 const productionEmpty = computed(() => productionStatus.value.every((item) => item.value === 0))
 
+const compositionStatus = computed(() => [
+  { name: '采购草稿', value: overview.value.draftPurchaseOrderCount },
+  { name: '采购在途', value: overview.value.shippedPurchaseOrderCount },
+  { name: '销售待发货', value: overview.value.confirmedSalesOrderCount },
+])
+
+const compositionOption = computed<EChartsCoreOption>(() => ({
+  color: ['#afc0c7', '#d99a2b', '#27845f'],
+  tooltip: { trigger: 'item', formatter: '{b}<br/>{c} 张（{d}%）' },
+  legend: { bottom: 0, itemWidth: 10, itemHeight: 10, textStyle: { color: '#64748b' } },
+  series: [
+    {
+      type: 'pie',
+      radius: ['48%', '70%'],
+      center: ['50%', '43%'],
+      itemStyle: { borderColor: '#fff', borderWidth: 2 },
+      label: { formatter: '{b}\n{c}', color: '#49606d' },
+      data: compositionStatus.value,
+    },
+  ],
+}))
+
+const compositionEmpty = computed(() => compositionStatus.value.every((item) => item.value === 0))
+
+const productionCompletion = computed(() => {
+  const counts = overview.value.productionOrderStatusCount
+  const total = Object.values(counts).reduce((sum, value) => sum + value, 0)
+  const completed = counts['3'] ?? 0
+  return {
+    total,
+    completed,
+    rate: total ? Math.round((completed / total) * 100) : 0,
+  }
+})
+
+const progressOption = computed<EChartsCoreOption>(() => ({
+  tooltip: {
+    trigger: 'item',
+    formatter: `已完成 ${productionCompletion.value.completed} 张，共 ${productionCompletion.value.total} 张生产订单`,
+  },
+  series: [
+    {
+      type: 'gauge',
+      startAngle: 210,
+      endAngle: -30,
+      min: 0,
+      max: 100,
+      radius: '92%',
+      center: ['50%', '56%'],
+      progress: { show: true, width: 12, roundCap: true, itemStyle: { color: '#245b78' } },
+      axisLine: { roundCap: true, lineStyle: { width: 12, color: [[1, '#e6f1f4']] } },
+      axisTick: { show: false },
+      splitLine: { show: false },
+      axisLabel: { show: false },
+      pointer: { show: false },
+      anchor: { show: false },
+      title: { show: true, offsetCenter: [0, '38%'], color: '#6f7f89', fontSize: 11 },
+      detail: {
+        valueAnimation: true,
+        offsetCenter: [0, '2%'],
+        color: '#162631',
+        fontSize: 26,
+        fontWeight: 700,
+        formatter: '{value}%',
+      },
+      data: [
+        {
+          value: productionCompletion.value.rate,
+          name: `已完成 ${productionCompletion.value.completed} / 共 ${productionCompletion.value.total} 张`,
+        },
+      ],
+    },
+  ],
+}))
+
 const syncStatus = computed(() => {
   if (loadError.value) return '同步异常'
   return '数据连接正常'
@@ -141,28 +245,31 @@ const quickLinks = [
   {
     title: '生产需求',
     description: '安排待生产任务',
-    path: '/product/productionDemand',
+    view: views.productionDemand,
     icon: DataAnalysis,
   },
   {
     title: '生产订单',
     description: '跟踪生产执行',
-    path: '/product/productionOrder',
+    view: views.productionOrder,
     icon: Box,
   },
   {
     title: '采购订单',
     description: '处理采购进度',
-    path: '/purchase/purchaseOrder',
+    view: views.purchaseOrder,
     icon: ShoppingCart,
   },
   {
     title: '库存流水',
     description: '追踪库存变化',
-    path: '/inventory/transaction',
+    view: views.inventoryTransaction,
     icon: Goods,
   },
-]
+].flatMap((link) => {
+  const to = menuLink(link.view)
+  return to ? [{ ...link, to }] : []
+})
 
 const loadData = async () => {
   loading.value = true
@@ -183,7 +290,7 @@ const recentOrders = computed(() =>
       title: row.productionOrderNo,
       detail: `${row.materialName ?? '未知物料'} · 计划 ${row.plannedQuantity ?? 0}`,
       time: row.plannedStartTime ?? '',
-      path: '/product/productionOrder',
+      to: menuLink(views.productionOrder, { productionOrderNo: row.productionOrderNo }),
       tone: 'production',
     })),
     ...(overview.value.recentPurchaseOrders ?? []).map((row) => ({
@@ -191,7 +298,7 @@ const recentOrders = computed(() =>
       title: row.purchaseOrderNo,
       detail: `${row.supplierName ?? '供应商待补充'} · ${row.materialName ?? '未知物料'}`,
       time: row.orderDate ?? '',
-      path: '/purchase/purchaseOrder',
+      to: menuLink(views.purchaseOrder, { purchaseOrderNo: row.purchaseOrderNo }),
       tone: 'purchase',
     })),
     ...(overview.value.recentSalesOrders ?? []).map((row) => ({
@@ -199,7 +306,7 @@ const recentOrders = computed(() =>
       title: row.orderNo,
       detail: `${row.customerName ?? '客户待补充'}`,
       time: (row.orderDate as unknown as string) ?? '',
-      path: '/sales/salesOrder',
+      to: menuLink(views.salesOrder, { orderNo: row.orderNo }),
       tone: 'sales',
     })),
   ]
@@ -236,10 +343,11 @@ onMounted(loadData)
     />
 
     <section class="metric-grid" aria-label="核心待办">
-      <router-link
+      <component
         v-for="metric in metrics"
+        :is="metric.to ? RouterLink : 'div'"
         :key="metric.label"
-        :to="metric.path"
+        :to="metric.to"
         class="metric-card"
         :class="{ 'is-actionable': metric.value > 0 }"
       >
@@ -251,10 +359,10 @@ onMounted(loadData)
           <strong>{{ metric.value.toLocaleString() }}</strong>
           <em>{{ metric.note }}</em>
         </span>
-        <el-icon class="metric-card-arrow">
+        <el-icon v-if="metric.to" class="metric-card-arrow">
           <ArrowRight />
         </el-icon>
-      </router-link>
+      </component>
     </section>
 
     <section class="chart-grid">
@@ -287,6 +395,36 @@ onMounted(loadData)
       </el-card>
     </section>
 
+    <section class="chart-grid chart-grid-secondary">
+      <el-card class="dashboard-card" shadow="never">
+        <template #header>
+          <div class="card-heading">
+            <div>
+              <strong>在办订单构成</strong>
+              <span>采购草稿、在途与销售待发货单据</span>
+            </div>
+          </div>
+        </template>
+        <BaseChart
+          :option="compositionOption"
+          :loading="loading"
+          :empty="compositionEmpty && !loading"
+          empty-text="暂无在办订单"
+        />
+      </el-card>
+      <el-card class="dashboard-card" shadow="never">
+        <template #header>
+          <div class="card-heading">
+            <div>
+              <strong>生产履约进度</strong>
+              <span>生产订单已完成比例</span>
+            </div>
+          </div>
+        </template>
+        <BaseChart :option="progressOption" :loading="loading" />
+      </el-card>
+    </section>
+
     <section class="lower-grid">
       <el-card class="dashboard-card" shadow="never">
         <template #header>
@@ -298,14 +436,20 @@ onMounted(loadData)
           </div>
         </template>
         <div v-if="recentOrders.length" class="order-list">
-          <router-link v-for="item in recentOrders" :key="item.id" :to="item.path" class="order-item">
+          <component
+            v-for="item in recentOrders"
+            :is="item.to ? RouterLink : 'div'"
+            :key="item.id"
+            :to="item.to"
+            class="order-item"
+          >
             <i :class="`is-${item.tone}`" />
             <span>
               <strong>{{ item.title }}</strong>
               <small>{{ item.detail }}</small>
             </span>
             <time>{{ formatDate.DateTime(item.time) }}</time>
-          </router-link>
+          </component>
         </div>
         <el-empty v-else description="暂无业务单据" :image-size="64" />
       </el-card>
@@ -318,8 +462,8 @@ onMounted(loadData)
             </div>
           </div>
         </template>
-        <div class="quick-links">
-          <router-link v-for="link in quickLinks" :key="link.path" :to="link.path" class="quick-link">
+        <div v-if="quickLinks.length" class="quick-links">
+          <RouterLink v-for="link in quickLinks" :key="link.title" :to="link.to" class="quick-link">
             <span>
               <component :is="link.icon" />
             </span>
@@ -327,8 +471,9 @@ onMounted(loadData)
               <strong>{{ link.title }}</strong>
               <small>{{ link.description }}</small>
             </div>
-          </router-link>
+          </RouterLink>
         </div>
+        <el-empty v-else description="暂无可用入口" :image-size="64" />
       </el-card>
     </section>
   </div>
@@ -462,7 +607,7 @@ h1 {
     box-shadow 0.15s;
 }
 
-.metric-card:hover {
+a.metric-card:hover {
   border-color: #9db8c5;
   transform: translateY(-2px);
   box-shadow: 0 8px 18px rgb(31 75 95 / 10%);
@@ -592,6 +737,14 @@ h1 {
 
 .chart-grid .dashboard-card :deep(.el-card__body) {
   height: 286px;
+}
+
+.chart-grid-secondary .dashboard-card {
+  min-height: 314px;
+}
+
+.chart-grid-secondary .dashboard-card :deep(.el-card__body) {
+  height: 260px;
 }
 
 .order-list {

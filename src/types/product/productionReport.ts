@@ -38,6 +38,7 @@ export type ProductionReportPage = PageResult<ProductionReport>
 export interface ProductionReportAdd {
   productionOrderId: string
   materialId: string
+  warehouseId: string
   reportQuantity: number
   qualifiedQuantity: number
   scrappedQuantity: number
