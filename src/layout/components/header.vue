@@ -166,7 +166,7 @@ const handleUserMenuCommand = (command: 'profile' | 'clear-cache' | 'logout') =>
           <MessageEntry />
         </el-tooltip>
         <el-tooltip content="通知" placement="bottom">
-          <NotificationPopover />
+          <span class="notification-tooltip-target"><NotificationPopover /></span>
         </el-tooltip>
         <el-tooltip content="刷新页面" placement="bottom">
           <el-button class="header-icon-button" text circle aria-label="刷新页面" @click="handleRefresh">
@@ -310,6 +310,10 @@ const handleUserMenuCommand = (command: 'profile' | 'clear-cache' | 'logout') =>
 
 .theme-settings {
   color: var(--text-primary);
+}
+
+.notification-tooltip-target {
+  display: inline-flex;
 }
 
 .menu-search-results {

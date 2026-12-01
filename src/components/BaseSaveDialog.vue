@@ -25,10 +25,9 @@ const handleClose = () => emit('cancel')
     :width="width"
     :close-on-click-modal="false"
     align-center
-    v-loading="loading"
     @close="handleClose"
   >
-    <slot />
+    <div v-loading="loading" :aria-busy="loading || undefined"><slot /></div>
     <template #footer>
       <slot name="footer">
         <el-button @click="handleClose">取消</el-button>
