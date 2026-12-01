@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { watch, onBeforeUnmount } from 'vue'
+import { onBeforeUnmount, ref, watch } from 'vue'
+import { useMediaQuery } from '@vueuse/core'
+import { useRoute } from 'vue-router'
+import { Menu } from '@element-plus/icons-vue'
 import Header from './components/header.vue'
 import Aside from './components/sidebar.vue'
 import Fold from './components/fold.vue'
@@ -14,6 +17,20 @@ const userStore = useUserStore()
 const appStore = useAppStore()
 const notificationStore = useNotificationStore()
 const chatStore = useChatStore()
+const route = useRoute()
+const mobile = useMediaQuery('(max-width: 760px)')
+const navigationOpen = ref(false)
+const workspaceMain = ref<HTMLElement>()
+
+watch(
+  () => route.fullPath,
+  () => {
+    navigationOpen.value = false
+  },
+)
+watch(mobile, (isMobile) => {
+  if (!isMobile) navigationOpen.value = false
+})
 
 watch(
   () => [userStore.businessAvailable, userStore.token, userStore.sessionLoaded] as const,
@@ -38,27 +55,36 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div :class="appStore.isFold ? 'basic-layout-collapse' : 'basic-layout'">
-    <el-header class="header">
-      <Header />
+  <div class="basic-layout" :class="{ 'is-collapsed': appStore.isFold, 'is-mobile': mobile }">
+    <a class="skip-link" href="#workspace-main" @click.prevent="workspaceMain?.focus()">跳到工作区</a>
+    <el-header class="header workspace-glass">
+      <Header>
+        <el-button
+          v-if="mobile && userStore.businessAvailable"
+          class="nav-toggle"
+          text
+          :icon="Menu"
+          aria-label="打开业务导航"
+          aria-haspopup="dialog"
+          :aria-expanded="navigationOpen"
+          @click="navigationOpen = true"
+        />
+      </Header>
     </el-header>
-    <el-aside class="aside">
+    <el-aside v-if="!mobile" class="aside workspace-glass">
       <div class="brand" :class="{ 'brand--collapsed': appStore.isFold }">
-        <img class="brand-mark" src="/origin-manufacturing-logo-light.svg" alt="原点智造 ERP" />
+        <img class="brand-mark" src="/origin-manufacturing-logo.svg" :alt="appStore.isFold ? '原点智造 ERP' : ''" />
         <div v-if="!appStore.isFold" class="brand-copy">
-          <strong>原点智造 ERP</strong>
-          <span>ORIGIN · 制造运营管理平台</span>
+          <strong>原点智造</strong>
+          <span>ORIGIN ERP</span>
         </div>
       </div>
-      <div v-if="!appStore.isFold" class="sidebar-caption">
-        <span>业务导航</span>
-        <span class="sidebar-caption-line" />
-      </div>
-      <Aside v-if="userStore.businessAvailable" />
+      <div v-if="!appStore.isFold && userStore.businessAvailable" class="sidebar-caption">业务导航</div>
+      <Aside v-if="userStore.businessAvailable" :compact="appStore.isFold" />
       <div v-else class="sidebar-caption">组织主页</div>
       <Fold />
     </el-aside>
-    <el-main class="main">
+    <main id="workspace-main" ref="workspaceMain" class="main" tabindex="-1">
       <div v-if="!userStore.sessionLoaded" role="status">正在加载组织…</div>
       <OrganizationUnavailable v-else-if="!userStore.businessAvailable" />
       <router-view v-else v-slot="{ Component, route }">
@@ -68,54 +94,82 @@ onBeforeUnmount(() => {
           </div>
         </transition>
       </router-view>
-    </el-main>
+    </main>
+    <el-drawer
+      v-if="mobile && userStore.businessAvailable"
+      v-model="navigationOpen"
+      direction="ltr"
+      size="min(300px, 86vw)"
+      title="业务导航"
+      append-to-body
+    >
+      <Aside />
+    </el-drawer>
   </div>
 </template>
 
 <style scoped>
-.basic-layout,
-.basic-layout-collapse {
-  width: 100vw;
+.basic-layout {
+  --layout-aside: var(--aside-width);
+  width: 100%;
+  height: 100vh;
   height: 100dvh;
   display: grid;
-  grid-template-rows: var(--header-height) 1fr;
+  grid-template-columns: var(--layout-aside) minmax(0, 1fr);
+  grid-template-rows: var(--header-height) minmax(0, 1fr);
   grid-template-areas:
     'aside header'
     'aside main';
-  transition: all 0.2s;
+  gap: var(--workspace-gap) 18px;
+  padding: var(--workspace-inset);
+  background: radial-gradient(ellipse at 5% 0, var(--workspace-wash), transparent 46rem), var(--page-background);
 }
 
-.basic-layout {
-  /* 避免页头的内容最小宽度反过来撑大网格。 */
-  grid-template-columns: var(--aside-width) minmax(0, 1fr);
+.basic-layout.is-collapsed {
+  --layout-aside: var(--aside-collapse-width);
 }
 
-.basic-layout-collapse {
-  grid-template-columns: var(--aside-collapse-width) minmax(0, 1fr);
+.basic-layout.is-mobile {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: 'header' 'main';
+}
+
+.skip-link {
+  position: fixed;
+  z-index: 6;
+  top: var(--workspace-inset);
+  left: var(--workspace-inset);
+  padding: 8px 12px;
+  border-radius: var(--radius-control);
+  color: var(--text-primary);
+  background: var(--panel-background);
+  transform: translateY(-160%);
+}
+
+.skip-link:focus {
+  transform: none;
 }
 
 .header {
   grid-area: header;
   min-width: 0;
-  background-color: var(--panel-background);
-  border-bottom: 1px solid var(--border-color);
   width: 100%;
   height: 100%;
-  padding: 0 28px;
-  line-height: var(--header-height);
-  box-shadow: 0 1px 0 rgb(15 23 42 / 2%);
+  padding: 0 12px;
+  position: relative;
+  z-index: 2;
 }
 
 .aside {
   grid-area: aside;
-  background: var(--menu-surface);
   width: 100%;
   height: 100%;
   overflow: hidden;
-  transition: all 0.2s;
   display: flex;
   flex-direction: column;
-  border-right: 1px solid var(--border-color);
+  padding: 0 8px;
+  border-radius: 20px;
 }
 
 .brand {
@@ -125,31 +179,14 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 11px;
-  padding: 0 20px;
-  color: var(--menu-brand-text);
+  padding: 0 9px;
+  color: var(--text-primary);
   overflow: hidden;
-}
-
-.brand::after {
-  content: '';
-  position: absolute;
-  left: 20px;
-  right: 20px;
-  bottom: 0;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--color-accent);
-  opacity: 0.84;
 }
 
 .brand--collapsed {
   justify-content: center;
   padding: 0;
-}
-
-.brand--collapsed::after {
-  left: 16px;
-  right: 16px;
 }
 
 .brand-mark {
@@ -176,42 +213,36 @@ onBeforeUnmount(() => {
 }
 
 .brand-copy span {
-  color: var(--menu-brand-muted);
+  color: var(--text-secondary);
   font-size: 10px;
+  letter-spacing: 0.08em;
 }
 
 .sidebar-caption {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 20px 8px;
-  color: var(--menu-brand-muted);
-  font-size: 10px;
-  letter-spacing: 1px;
-}
-
-.sidebar-caption-line {
-  height: 1px;
-  flex: 1;
-  background: rgb(255 255 255 / 13%);
+  padding: 12px 9px 7px;
+  color: var(--text-secondary);
+  font-size: 11px;
 }
 
 .main {
   grid-area: main;
   position: relative;
-  padding: 15px 15px 15px;
-  background-color: var(--page-background);
+  padding: 0;
   width: 100%;
   height: 100%;
   min-width: 0;
   min-height: 0;
   overflow: auto;
-  scrollbar-gutter: stable;
-  transition: all 0.2s;
+}
+
+.main:focus-visible {
+  outline: 2px solid var(--el-color-primary);
+  outline-offset: -2px;
 }
 
 .route-page {
   height: 100%;
+  min-height: 100%;
 }
 
 .route-page-enter-active,
@@ -221,13 +252,9 @@ onBeforeUnmount(() => {
     transform 180ms ease;
 }
 
-.route-page {
-  min-height: 100%;
-}
-
 .route-page-leave-active {
   position: absolute;
-  inset: 20px 24px 24px;
+  inset: 0;
 }
 
 .route-page-enter-from {

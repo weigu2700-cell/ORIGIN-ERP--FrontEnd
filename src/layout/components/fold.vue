@@ -1,6 +1,6 @@
 <template>
   <div class="fold">
-    <el-button type="primary" @click="toggleCollapse">
+    <el-button text :aria-label="appStore.isFold ? '展开侧栏' : '折叠侧栏'" @click="toggleCollapse">
       <el-icon>
         <Fold v-if="!appStore.isFold" />
         <Expand v-else />
@@ -11,7 +11,7 @@
 
 <script setup lang="ts">
 import { Fold, Expand } from '@element-plus/icons-vue'
-import useAppStore from "@/stores/app.ts";
+import useAppStore from '@/stores/app.ts'
 
 const appStore = useAppStore()
 
@@ -28,19 +28,19 @@ const toggleCollapse = () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0 16px;
+  padding: 0 0 4px;
 }
 
 .fold .el-button {
   width: 100%;
   height: 34px;
-  border: 1px solid rgb(255 255 255 / 16%);
-  background: rgb(255 255 255 / 7%);
-  color: #d8e0ea;
+  border-radius: var(--radius-control);
+  background: var(--surface-soft);
+  color: var(--text-secondary);
 }
 
 .fold .el-button:hover {
-  background: rgb(255 255 255 / 14%);
-  color: #fff;
+  background: var(--button-hover);
+  color: var(--text-primary);
 }
 </style>

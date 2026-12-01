@@ -63,14 +63,14 @@ async function switchOrganization(code: string) {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 40px;
+  min-height: 33px;
   width: clamp(130px, 17vw, 210px);
   max-width: 210px;
   min-width: 0;
   padding: 6px 12px;
-  background: var(--panel-background, #fff);
-  border: 1px solid var(--border-color, #d6e0e6);
-  border-radius: 7px;
+  background: var(--surface-soft);
+  border: 0;
+  border-radius: var(--radius-control);
   color: var(--el-text-color-primary);
   cursor: pointer;
   font-size: 13px;

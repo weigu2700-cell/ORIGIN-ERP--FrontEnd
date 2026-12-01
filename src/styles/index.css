@@ -8,25 +8,30 @@
   --color-primary: #245b78;
   --color-primary-soft: #e6f1f4;
   --color-accent: #d99a2b;
-  --aside-width: 220px;
-  --header-height: 68px;
+  --aside-width: 206px;
+  --header-height: 56px;
   --aside-collapse-width: 68px;
-  --page-background: #eef3f5;
+  --page-background: #edf2f7;
   --panel-background: #ffffff;
-  --border-color: #d7e2e7;
-  --text-primary: #162631;
-  --text-secondary: #6f7f89;
-  --menu-surface: #18384b;
-  --menu-text: #d6e1e6;
-  --menu-hover: #234b60;
-  --menu-active: #245b78;
-  --menu-hover-bg: rgb(255 255 255 / 8%);
-  --menu-active-bg: rgb(242 193 106 / 12%);
-  --menu-sub: #143243;
-  --menu-brand-text: #ffffff;
-  --menu-brand-muted: #a8b3c4;
-  --button-hover: #f3f7f8;
-  --shadow-panel: 0 4px 16px rgb(31 75 95 / 6%);
+  --border-color: #d1dbe5;
+  --text-primary: #202a36;
+  --text-secondary: #526377;
+  --button-hover: #edf3f8;
+  --surface-soft: #eef2f7;
+  --table-stripe: #f5f8fb;
+  --status-warning-text: #805719;
+  --status-success-text: #2d6750;
+  --status-danger-text: #a0372c;
+  --radius-panel: 16px;
+  --radius-control: 9px;
+  --workspace-gap: 12px;
+  --workspace-inset: 14px;
+  --workspace-wash: #dce8f4;
+  --glass-base: #f8fafc;
+  --glass-bright: rgb(255 255 255 / 92%);
+  --glass-tint: rgb(248 251 254 / 71%);
+  --glass-edge: rgb(255 255 255 / 87%);
+  --shadow-panel: 0 2px 10px rgb(36 62 89 / 6%);
   --scrollbar-thumb: rgb(100 116 139 / 34%);
   --scrollbar-thumb-hover: rgb(71 85 105 / 58%);
 
@@ -37,40 +42,41 @@
   --el-color-primary-light-8: #d4e3e8;
   --el-color-primary-light-9: #e6f1f4;
   --el-color-primary-dark-2: #183f55;
-  --el-border-radius-base: 8px;
-  --el-border-radius-small: 6px;
+  --el-border-radius-base: var(--radius-control);
+  --el-border-radius-small: 4px;
+  --el-text-color-placeholder: #687789;
   --el-font-size-base: 14px;
 }
 
 html.dark {
-  /* Codex-like neutral dark layers: page, surfaces and controls rise in small steps. */
-  --page-background: #202123;
-  --panel-background: #171717;
-  --border-color: #3f3f46;
-  --text-primary: #ececec;
-  --text-secondary: #a1a1aa;
-  --menu-surface: #171717;
-  --menu-text: #d4d4d8;
-  --menu-hover: #27272a;
-  --menu-active: #245b78;
-  --menu-hover-bg: rgb(255 255 255 / 7%);
-  --menu-active-bg: rgb(242 193 106 / 13%);
-  --menu-sub: #202123;
-  --menu-brand-text: #f4f4f5;
-  --menu-brand-muted: #a1a1aa;
-  --button-hover: #27272a;
-  --shadow-panel: 0 4px 18px rgb(0 0 0 / 24%);
+  --page-background: #191e26;
+  --panel-background: #232a34;
+  --border-color: #414d5c;
+  --text-primary: #edf2f7;
+  --text-secondary: #b1bfce;
+  --button-hover: #334151;
+  --surface-soft: #2e3845;
+  --table-stripe: #272f3a;
+  --status-warning-text: #f1c77e;
+  --status-success-text: #a2d9bc;
+  --status-danger-text: #f1a09a;
+  --workspace-wash: #253445;
+  --glass-base: #262f3b;
+  --glass-bright: rgb(50 62 76 / 94%);
+  --glass-tint: rgb(36 44 56 / 80%);
+  --glass-edge: rgb(170 191 211 / 20%);
+  --shadow-panel: 0 3px 14px rgb(0 0 0 / 20%);
   --scrollbar-thumb: rgb(161 161 170 / 34%);
   --scrollbar-thumb-hover: rgb(212 212 216 / 58%);
 
   /* Element Plus dark tokens are declared here so custom pages and library
      components share the same neutral surfaces. */
-  --el-bg-color: #202123;
-  --el-bg-color-page: #202123;
-  --el-bg-color-overlay: #27272a;
-  --el-fill-color: #27272a;
-  --el-fill-color-light: #242426;
-  --el-fill-color-lighter: #2a2a2d;
+  --el-bg-color: var(--panel-background);
+  --el-bg-color-page: var(--page-background);
+  --el-bg-color-overlay: var(--panel-background);
+  --el-fill-color: var(--surface-soft);
+  --el-fill-color-light: var(--button-hover);
+  --el-fill-color-lighter: var(--table-stripe);
   --el-fill-color-extra-light: #2f2f32;
   --el-fill-color-dark: #1b1b1d;
   --el-fill-color-darker: #151516;
@@ -81,7 +87,7 @@ html.dark {
   --el-text-color-primary: #ececec;
   --el-text-color-regular: #d4d4d8;
   --el-text-color-secondary: #a1a1aa;
-  --el-text-color-placeholder: #71717a;
+  --el-text-color-placeholder: #9daec0;
 }
 
 html,
@@ -103,7 +109,61 @@ body {
 }
 
 .round {
-  border-radius: 6px;
+  border-radius: var(--radius-control);
+}
+
+.workspace-panel {
+  color: var(--text-primary);
+  background-color: var(--panel-background);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel);
+}
+
+.workspace-status {
+  --el-tag-border-color: transparent;
+}
+
+.workspace-status.el-tag--warning {
+  --el-tag-text-color: var(--status-warning-text);
+}
+
+.workspace-status.el-tag--success {
+  --el-tag-text-color: var(--status-success-text);
+}
+
+.workspace-status.el-tag--danger {
+  --el-tag-text-color: var(--status-danger-text);
+}
+
+.workspace-status.el-tag--info,
+.workspace-status.el-tag--primary {
+  --el-tag-text-color: var(--text-secondary);
+}
+
+/* Approximate the glass finish on the web. Opaque tokens cover low-transparency modes. */
+.workspace-glass {
+  background-color: var(--glass-base);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel);
+}
+
+@media (prefers-reduced-transparency: no-preference) {
+  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    .workspace-glass {
+      border-color: var(--glass-edge);
+      background: linear-gradient(135deg, var(--glass-bright), var(--glass-tint));
+      -webkit-backdrop-filter: blur(18px) saturate(130%);
+      backdrop-filter: blur(18px) saturate(130%);
+    }
+  }
+}
+
+@media (max-width: 760px) {
+  :root {
+    --workspace-gap: 9px;
+    --workspace-inset: 9px;
+  }
 }
 
 button,
@@ -129,26 +189,23 @@ textarea {
 }
 
 .el-table {
-  --el-table-header-bg-color: #f4f8f9;
-  --el-table-row-hover-bg-color: #f4fafb;
+  --el-table-header-bg-color: var(--surface-soft);
+  --el-table-row-hover-bg-color: var(--button-hover);
   --el-table-border-color: var(--border-color);
   color: var(--text-primary);
 }
 
 .el-table th.el-table__cell {
-  color: #49606d;
+  color: var(--text-secondary);
   font-weight: 600;
 }
 
 .el-dialog {
-  border-radius: 10px;
+  border-radius: var(--radius-panel);
 }
 
 html.dark .el-card,
-html.dark .el-table,
-html.dark .el-table tr,
-html.dark .el-table th.el-table__cell,
-html.dark .el-table td.el-table__cell {
+html.dark .el-table {
   background-color: var(--panel-background);
   color: var(--text-primary);
 }
@@ -212,11 +269,6 @@ html.dark .el-select-dropdown {
   background-color: var(--panel-background);
   color: var(--text-primary);
   border-color: var(--border-color);
-}
-
-html.dark .el-table th.el-table__cell {
-  background-color: #27272a;
-  color: #d4d4d8;
 }
 
 .center {
