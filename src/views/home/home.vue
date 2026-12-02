@@ -130,17 +130,37 @@ const productionStatus = computed(() =>
   })),
 )
 
-function countChart(items: { name: string; value: number }[], emphasize = false): EChartsCoreOption {
+const purchaseAmountFormat = new Intl.NumberFormat('zh-CN', {
+  style: 'currency',
+  currency: 'CNY',
+})
+const compactPurchaseAmountFormat = new Intl.NumberFormat('zh-CN', {
+  style: 'currency',
+  currency: 'CNY',
+  notation: 'compact',
+  maximumFractionDigits: 1,
+})
+
+function countChart(
+  items: { name: string; value: number }[],
+  emphasize = false,
+  formatValue = (value: number) => `${value.toLocaleString()} 张`,
+  formatLabel = (value: number) => value.toLocaleString(),
+): EChartsCoreOption {
   const dark = appStore.themeMode === 'dark'
   const captionColor = dark ? '#b1bfce' : '#526377'
   const barColor = emphasize ? (dark ? '#7da9cd' : '#315e82') : dark ? '#8196aa' : '#778a9d'
 
   return {
     animation: !reduceMotion.value,
-    grid: { left: 4, right: 29, top: 5, bottom: 6, containLabel: true },
+    grid: { left: 4, right: 51, top: 5, bottom: 6, containLabel: true },
     tooltip: {
       trigger: 'item',
-      formatter: '{b}：{c} 张',
+      renderMode: 'richText',
+      formatter: (params: { name: string; value: unknown } | { name: string; value: unknown }[]) => {
+        const item = Array.isArray(params) ? params[0] : params
+        return item ? `${item.name}：${formatValue(Number(item.value))}` : ''
+      },
       borderWidth: 0,
       backgroundColor: dark ? '#303b47' : '#f3f6fa',
       textStyle: { color: dark ? '#edf2f7' : '#202a36' },
@@ -168,7 +188,12 @@ function countChart(items: { name: string; value: number }[], emphasize = false)
               ])
             : barColor,
         },
-        label: { show: true, position: 'right', color: captionColor },
+        label: {
+          show: true,
+          position: 'right',
+          color: captionColor,
+          formatter: (params: { value: unknown }) => formatLabel(Number(params.value)),
+        },
         data: items.map(({ value }) => value),
       },
     ],
@@ -184,40 +209,25 @@ const productionOption = computed(() => countChart(productionStatus.value))
 
 const productionEmpty = computed(() => productionStatus.value.every((item) => item.value === 0))
 
-const compositionStatus = computed(() => [
-  { name: '采购草稿', value: overview.value.draftPurchaseOrderCount },
-  { name: '采购在途', value: overview.value.shippedPurchaseOrderCount },
-  { name: '销售待发货', value: overview.value.confirmedSalesOrderCount },
-])
+const recentPurchaseAmounts = computed(() =>
+  (overview.value.recentPurchaseOrders ?? [])
+    .filter(({ totalAmount }) => totalAmount != null && Number.isFinite(Number(totalAmount)))
+    .map(({ purchaseOrderNo, totalAmount }) => ({ name: purchaseOrderNo, value: Number(totalAmount) }))
+    .sort((a, b) => b.value - a.value)
+    .slice(0, 6),
+)
 
-const compositionOption = computed<EChartsCoreOption>(() => {
-  const dark = appStore.themeMode === 'dark'
-  return {
-    animation: !reduceMotion.value,
-    color: ['#afc0c7', '#d99a2b', '#27845f'],
-    tooltip: {
-      trigger: 'item',
-      formatter: '{b}<br/>{c} 张（{d}%）',
-      borderWidth: 0,
-      backgroundColor: dark ? '#303b47' : '#f3f6fa',
-      textStyle: { color: dark ? '#edf2f7' : '#202a36' },
-      extraCssText: 'box-shadow: none;',
-    },
-    legend: { bottom: 0, itemWidth: 10, itemHeight: 10, textStyle: { color: '#64748b' } },
-    series: [
-      {
-        type: 'pie',
-        radius: ['48%', '70%'],
-        center: ['50%', '43%'],
-        itemStyle: { borderColor: dark ? '#232a34' : '#fff', borderWidth: 2 },
-        label: { formatter: '{b}\n{c}', color: dark ? '#b1bfce' : '#49606d' },
-        data: compositionStatus.value,
-      },
-    ],
-  }
-})
-
-const compositionEmpty = computed(() => compositionStatus.value.every((item) => item.value === 0))
+const purchaseAmountOption = computed(() =>
+  countChart(
+    recentPurchaseAmounts.value,
+    false,
+    (value) => purchaseAmountFormat.format(value),
+    (value) => compactPurchaseAmountFormat.format(value),
+  ),
+)
+const purchaseAmountSummary = computed(() =>
+  recentPurchaseAmounts.value.map(({ name, value }) => `${name} ${purchaseAmountFormat.format(value)}`).join('，'),
+)
 
 const productionCompletion = computed(() => {
   const counts = overview.value.productionOrderStatusCount
@@ -445,24 +455,24 @@ onMounted(loadData)
       </el-card>
     </section>
 
-    <section class="chart-grid chart-grid-secondary">
+    <section class="chart-grid">
       <el-card class="dashboard-card" shadow="never">
         <template #header>
           <div class="card-heading">
             <span class="dashboard-icon" aria-hidden="true"><Sell /></span>
             <div>
-              <h2>在办订单构成</h2>
-              <p>采购草稿、在途与销售待发货单据</p>
+              <h2>近期采购订单金额</h2>
+              <p>近期单据中金额最高的 6 张 · 人民币</p>
             </div>
           </div>
         </template>
         <BaseChart
           role="img"
-          :aria-label="compositionEmpty ? '暂无在办订单' : chartSummary(compositionStatus)"
-          :option="compositionOption"
+          :aria-label="purchaseAmountSummary || '暂无近期采购订单金额'"
+          :option="purchaseAmountOption"
           :loading="loading"
-          :empty="compositionEmpty && !loading"
-          empty-text="暂无在办订单"
+          :empty="!recentPurchaseAmounts.length && !loading"
+          empty-text="暂无近期采购订单金额"
         />
       </el-card>
       <el-card class="dashboard-card" shadow="never">
@@ -470,12 +480,23 @@ onMounted(loadData)
           <div class="card-heading">
             <span class="dashboard-icon" aria-hidden="true"><Calendar /></span>
             <div>
-              <h2>生产履约进度</h2>
-              <p>生产订单已完成比例</p>
+              <h2>生产订单完成率</h2>
+              <p>已完成订单占全部生产订单的比例（含已取消）</p>
             </div>
           </div>
         </template>
-        <BaseChart role="img" aria-label="生产订单已完成比例" :option="progressOption" :loading="loading" />
+        <BaseChart
+          role="img"
+          :aria-label="
+            productionCompletion.total
+              ? `生产订单完成率 ${productionCompletion.rate}%，已完成 ${productionCompletion.completed} 张，共 ${productionCompletion.total} 张`
+              : '暂无生产订单'
+          "
+          :option="progressOption"
+          :loading="loading"
+          :empty="!productionCompletion.total && !loading"
+          empty-text="暂无生产订单"
+        />
       </el-card>
     </section>
 
@@ -763,14 +784,6 @@ h1 {
 
 .chart-grid .dashboard-card :deep(.el-card__body) {
   height: 286px;
-}
-
-.chart-grid-secondary .dashboard-card {
-  min-height: 314px;
-}
-
-.chart-grid-secondary .dashboard-card :deep(.el-card__body) {
-  height: 260px;
 }
 
 .order-list {

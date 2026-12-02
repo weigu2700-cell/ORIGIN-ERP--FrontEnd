@@ -47,7 +47,7 @@ ORIGIN ERP Web is a Vue 3 + TypeScript single-page application for manufacturing
 
 **业务工作台**集中展示待办数量、生产订单状态和最近业务单据。
 
-![新版业务工作台，展示待办指标、横向条形图和常用入口](screenshots/workspace-dashboard.webp)
+![业务工作台，展示业务待办、生产订单状态、近期采购金额和生产订单完成率](screenshots/workspace-dashboard.webp)
 
 **采购订单**可按状态、单号、物料和供应商查询；概览显示本页金额、待收货和逾期数量。
 
@@ -68,7 +68,7 @@ ORIGIN ERP Web is a Vue 3 + TypeScript single-page application for manufacturing
 集中查看关键业务指标与最近业务单据。
 
 - 待生产需求、生产中订单、采购在途、销售待发货指标。
-- 生产订单状态、在办订单构成与履约进度图表。
+- 生产订单状态、近期采购订单金额与生产订单完成率图表。
 - 最近业务单据与常用入口，按当前账号的菜单授权动态显示。
 - 浅色 / 深色主题与窄屏导航。
 

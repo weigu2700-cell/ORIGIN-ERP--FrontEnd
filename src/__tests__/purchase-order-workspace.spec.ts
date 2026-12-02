@@ -10,6 +10,11 @@ import {
   summarizePurchaseOrderPage,
 } from '@/views/purchase/purchase_order/orderPresentation'
 
+vi.mock('vue-router', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('vue-router')>()),
+  useRoute: () => ({ query: {} }),
+}))
+
 vi.mock('@/api/purchase/purchaseOrder', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/api/purchase/purchaseOrder')>()),
   getPagePurchaseOrder: vi.fn(),
