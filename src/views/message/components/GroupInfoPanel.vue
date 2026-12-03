@@ -220,12 +220,14 @@ const mute = (value: boolean) =>
 <style scoped>
 .info {
   background: var(--panel-background);
-  border-left: 1px solid var(--border-color);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel);
   overflow: auto;
   height: 100%;
   display: flex;
   flex-direction: column;
 }
+
 .hero {
   display: flex;
   flex-direction: column;
@@ -234,29 +236,35 @@ const mute = (value: boolean) =>
   padding: 22px 18px 16px;
   text-align: center;
 }
+
 .name {
   display: flex;
   align-items: center;
   gap: 4px;
 }
+
 .name b {
   font-size: 17px;
   color: var(--text-primary);
 }
+
 .rename {
   display: flex;
   align-items: center;
   gap: 4px;
   width: 200px;
 }
+
 .sub {
   color: var(--text-secondary);
   font-size: 12px;
 }
+
 .sec {
   padding: 14px 18px;
   border-top: 1px solid var(--border-color);
 }
+
 .sec h3 {
   font-size: 13px;
   color: var(--text-secondary);
@@ -265,54 +273,65 @@ const mute = (value: boolean) =>
   display: flex;
   align-items: center;
 }
+
 .sec h3 .add {
   margin-left: auto;
 }
+
 .mem {
   display: flex;
   gap: 10px;
   align-items: center;
   padding: 7px 0;
 }
+
 .nm {
   flex: 1;
   min-width: 0;
   color: var(--text-primary);
 }
+
 .nm small {
   display: block;
   color: var(--text-secondary);
   font-size: 12px;
 }
+
 .me {
   color: var(--text-secondary);
   font-size: 12px;
   margin-left: 2px;
 }
+
 .acts {
   display: none;
   gap: 0;
 }
+
 .mem:hover .acts,
 .mem:focus-within .acts {
   display: flex;
 }
+
 .tip {
   font-size: 12px;
   color: var(--text-secondary);
   margin-top: 6px;
 }
+
 .line {
   display: flex;
   align-items: center;
   justify-content: space-between;
   color: var(--text-primary);
 }
+
 .danger {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
+
 .danger .el-button {
   margin: 0;
   width: 100%;

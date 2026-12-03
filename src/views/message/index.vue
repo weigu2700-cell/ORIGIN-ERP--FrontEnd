@@ -61,12 +61,9 @@ watch(
 .message-page {
   display: grid;
   grid-template-columns: 320px minmax(0, 1fr);
+  gap: var(--workspace-gap);
   height: 100%;
   min-height: 480px;
-  background: var(--panel-background);
-  border: 1px solid var(--border-color);
-  border-radius: 12px;
-  overflow: hidden;
 }
 
 .message-page.with-info {

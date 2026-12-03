@@ -61,7 +61,7 @@ Copy `src/refer/MaterialRefer.vue`:
 ### Scaffold a module
 
 ```text
-请在 /src/views/master 下新增「设备档案」列表页，遵循 .codebuddy/skills/origin-erp-dev/SKILL.md 与 AGENTS.md：
+请在 /src/views/master 下新增「设备档案」列表页，遵循 .agent/skills/origin-erp-dev/SKILL.md 与 AGENTS.md：
 - 类型放 src/types/master/equipment.ts，ID 用 string；
 - 接口放 src/api/master/equipment.ts，走统一 service；
 - 页面用 PageHeader + Selector + ProToolbar + ProTable + saveDialog；

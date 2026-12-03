@@ -293,7 +293,7 @@ origin-erp-client/
 ├── docs/             # 集成与部署文档
 ├── public/           # 静态资源与品牌图标
 ├── screenshots/      # 界面预览
-├── .codebuddy/
+├── .agent/
 │   └── skills/       # 项目级 AI Skill
 ├── AGENTS.md         # AI 编码入口
 ├── llms.txt          # 面向语言模型的项目索引
@@ -445,7 +445,7 @@ ORIGIN ERP 希望为前端工程师、全栈开发者和 AI 辅助开发工作�
 | -------------------------------------------------------- | ----------------------------------------- |
 | [Architecture / Integration](docs/development.md)        | 会话契约、动态菜单、请求层、通知与部署    |
 | [AGENTS.md](AGENTS.md)                                   | AI 编码入口：硬性约定、任务路由与验证门禁 |
-| [Agent Skill](.codebuddy/skills/origin-erp-dev/SKILL.md) | 项目级 Skill：完整工作流与参考文档        |
+| [Agent Skill](.agent/skills/origin-erp-dev/SKILL.md) | 项目级 Skill：完整工作流与参考文档        |
 | [llms.txt](llms.txt)                                     | 面向语言模型的项目索引                    |
 
 ### 新增业务页面
@@ -493,7 +493,7 @@ ORIGIN ERP 提供面向 Coding Agent 和 AI 辅助开发的项目文档。项目
 项目提供 `origin-erp-dev` Skill，帮助支持 Agent Skills 的工具理解并扩展本项目。
 
 ```text
-.codebuddy/
+.agent/
 └── skills/
     └── origin-erp-dev/
         ├── SKILL.md
@@ -505,7 +505,7 @@ ORIGIN ERP 提供面向 Coding Agent 和 AI 辅助开发的项目文档。项目
             └── verification.md
 ```
 
-查看 [Origin ERP Development Skill](.codebuddy/skills/origin-erp-dev/SKILL.md)。
+查看 [Origin ERP Development Skill](.agent/skills/origin-erp-dev/SKILL.md)。
 
 Skill 包含：
 

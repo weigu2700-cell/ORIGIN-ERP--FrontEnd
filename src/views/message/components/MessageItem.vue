@@ -41,7 +41,9 @@ const progress = computed(() => (local.value?.state === 'uploading' ? local.valu
         @click="emit('preview')"
         @keyup.enter="emit('preview')"
       >
-        <el-icon class="ph"><Picture /></el-icon>
+        <el-icon class="ph">
+          <Picture />
+        </el-icon>
         <div v-if="local?.state === 'uploading'" class="img-mask">{{ progress }}%</div>
         <span class="cap">{{ item.file?.name }} · {{ fmtBytes(item.file?.size ?? 0) }}</span>
       </div>
@@ -100,11 +102,15 @@ const progress = computed(() => (local.value?.state === 'uploading' ? local.valu
         <template v-if="local?.state === 'sending'">发送中…</template>
         <template v-else-if="local?.state === 'failed'">
           <span class="bad">
-            <el-icon><Warning /></el-icon>
+            <el-icon>
+              <Warning />
+            </el-icon>
             发送失败
           </span>
           <el-link v-if="item.type === 'TEXT'" type="primary" :underline="false" @click="emit('retry')">
-            <el-icon><RefreshRight /></el-icon>
+            <el-icon>
+              <RefreshRight />
+            </el-icon>
             重试
           </el-link>
           <el-link :underline="false" @click="emit('discard')">删除</el-link>
@@ -121,6 +127,7 @@ const progress = computed(() => (local.value?.state === 'uploading' ? local.valu
   justify-content: center;
   margin: 10px 0;
 }
+
 .sys-row span {
   color: var(--text-secondary);
   font-size: 12px;
@@ -130,31 +137,37 @@ const progress = computed(() => (local.value?.state === 'uploading' ? local.valu
   max-width: 80%;
   text-align: center;
 }
+
 .msg-row {
   display: flex;
   gap: 10px;
   margin: 10px 0;
   align-items: flex-start;
 }
+
 .msg-row.mine {
   flex-direction: row-reverse;
 }
+
 .body {
   display: flex;
   flex-direction: column;
   max-width: min(560px, 72%);
   min-width: 0;
 }
+
 .mine .body {
   align-items: flex-end;
 }
+
 .who {
   font-size: 12px;
   color: var(--text-secondary);
   margin: 0 2px 3px;
 }
+
 .bubble {
-  background: var(--panel-background);
+  background: var(--surface-soft);
   border-radius: 4px 14px 14px 14px;
   padding: 9px 13px;
   word-break: break-word;
@@ -162,19 +175,23 @@ const progress = computed(() => (local.value?.state === 'uploading' ? local.valu
   box-shadow: 0 1px 2px rgb(22 38 49 / 6%);
   line-height: 1.55;
 }
+
 .mine .bubble {
   background: var(--color-primary);
   color: #fff;
   border-radius: 14px 4px 14px 14px;
 }
+
 .failed .bubble {
   background: #f3d6d6;
   color: #7a2b2b;
 }
+
 .sending .bubble,
 .sending .file-card {
   opacity: 0.7;
 }
+
 .meta {
   display: flex;
   align-items: center;
@@ -183,12 +200,14 @@ const progress = computed(() => (local.value?.state === 'uploading' ? local.valu
   color: var(--text-secondary);
   margin: 3px 2px 0;
 }
+
 .meta .bad {
   color: var(--el-color-danger);
   display: inline-flex;
   align-items: center;
   gap: 2px;
 }
+
 .image-card {
   position: relative;
   width: 220px;
@@ -201,9 +220,11 @@ const progress = computed(() => (local.value?.state === 'uploading' ? local.valu
   place-items: center;
   color: rgb(255 255 255 / 80%);
 }
+
 .image-card .ph {
   font-size: 42px;
 }
+
 .image-card .cap {
   position: absolute;
   left: 8px;
@@ -216,6 +237,7 @@ const progress = computed(() => (local.value?.state === 'uploading' ? local.valu
   white-space: nowrap;
   text-shadow: 0 1px 3px rgb(0 0 0 / 50%);
 }
+
 .img-mask {
   position: absolute;
   inset: 0;
@@ -225,6 +247,7 @@ const progress = computed(() => (local.value?.state === 'uploading' ? local.valu
   color: #fff;
   font-weight: 700;
 }
+
 .file-card {
   background: var(--panel-background);
   border: 1px solid var(--border-color);
@@ -235,9 +258,11 @@ const progress = computed(() => (local.value?.state === 'uploading' ? local.valu
   align-items: center;
   width: 280px;
 }
+
 .file-card.rejected {
   border-color: #e8c4c4;
 }
+
 .ftype {
   width: 38px;
   height: 44px;
@@ -250,34 +275,42 @@ const progress = computed(() => (local.value?.state === 'uploading' ? local.valu
   flex: none;
   background: #6f7f89;
 }
+
 .ftype.xlsx {
   background: #2a8c6a;
 }
+
 .ftype.pdf {
   background: #c44f4f;
 }
+
 .ftype.docx {
   background: #3b6fb5;
 }
+
 .ftype.zip {
   background: #8b67c7;
 }
+
 .ftype.png,
 .ftype.jpg,
 .ftype.jpeg,
 .ftype.webp {
   background: #d99a2b;
 }
+
 .fmeta {
   min-width: 0;
   flex: 1;
 }
+
 .fname {
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 .fsub {
   font-size: 12px;
   color: var(--text-secondary);
@@ -285,15 +318,19 @@ const progress = computed(() => (local.value?.state === 'uploading' ? local.valu
   gap: 6px;
   margin-top: 1px;
 }
+
 .fsub .ok {
   color: #2a8c6a;
 }
+
 .fsub.warn {
   color: #d99a2b;
 }
+
 .fsub.bad {
   color: var(--el-color-danger);
 }
+
 .verify-bar {
   height: 4px;
   border-radius: 2px;
@@ -302,6 +339,7 @@ const progress = computed(() => (local.value?.state === 'uploading' ? local.valu
   background-size: 22px 22px;
   animation: verify-slide 1s linear infinite;
 }
+
 @keyframes verify-slide {
   to {
     background-position: 22px 0;

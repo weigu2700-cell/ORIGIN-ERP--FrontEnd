@@ -10,7 +10,7 @@ Machine-readable conventions for CodeBuddy, Claude Code, Cursor, GitHub Copilot,
 ## 1. Read order
 
 1. This file — scope, invariants, task routing.
-2. `.codebuddy/skills/origin-erp-dev/SKILL.md` — full workflows (CodeBuddy loads it automatically; other assistants should read it manually).
+2. `.agent/skills/origin-erp-dev/SKILL.md` — full workflows (CodeBuddy loads it automatically; other assistants should read it manually).
 3. Skill references, only when the task needs them:
    - `references/project-map.md` — locate files, component props/emits.
    - `references/conventions.md` — review diffs, failure modes.

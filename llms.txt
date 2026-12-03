@@ -12,12 +12,12 @@ ORIGIN ERP Web 是配套 Spring Boot 服务端运行的单页应用。前端按�
 
 - [README](https://github.com/weigu2700-cell/ORIGIN-ERP--FrontEnd/blob/main/README.md): 产品介绍、核心功能、技术栈、架构、快速开始、二次开发与关键词。
 - [AGENTS.md](https://github.com/weigu2700-cell/ORIGIN-ERP--FrontEnd/blob/main/AGENTS.md): AI 编码入口，含硬性约定表、任务路由、验证门禁与交付格式。
-- [Agent Skill](https://github.com/weigu2700-cell/ORIGIN-ERP--FrontEnd/blob/main/.codebuddy/skills/origin-erp-dev/SKILL.md): 项目级 Skill，含工作流决策树与 Bundled References 索引。
-- [Project map](https://github.com/weigu2700-cell/ORIGIN-ERP--FrontEnd/blob/main/.codebuddy/skills/origin-erp-dev/references/project-map.md): 目录职责、关键文件、组件 props/emits 契约。
-- [Conventions](https://github.com/weigu2700-cell/ORIGIN-ERP--FrontEnd/blob/main/.codebuddy/skills/origin-erp-dev/references/conventions.md): ID、请求层、菜单、枚举、会话等约定及失败模式。
-- [Workflows](https://github.com/weigu2700-cell/ORIGIN-ERP--FrontEnd/blob/main/.codebuddy/skills/origin-erp-dev/references/workflows.md): 新增页面/接口/参照的分步配方与提示词模板。
-- [Runtime chains](https://github.com/weigu2700-cell/ORIGIN-ERP--FrontEnd/blob/main/.codebuddy/skills/origin-erp-dev/references/runtime-chains.md): 会话、动态路由、AI SSE、WebSocket、富文本消毒链路。
-- [Verification](https://github.com/weigu2700-cell/ORIGIN-ERP--FrontEnd/blob/main/.codebuddy/skills/origin-erp-dev/references/verification.md): 验证命令、提交钩子、已知问题与交付格式。
+- [Agent Skill](https://github.com/weigu2700-cell/ORIGIN-ERP--FrontEnd/blob/main/.agent/skills/origin-erp-dev/SKILL.md): 项目级 Skill，含工作流决策树与 Bundled References 索引。
+- [Project map](https://github.com/weigu2700-cell/ORIGIN-ERP--FrontEnd/blob/main/.agent/skills/origin-erp-dev/references/project-map.md): 目录职责、关键文件、组件 props/emits 契约。
+- [Conventions](https://github.com/weigu2700-cell/ORIGIN-ERP--FrontEnd/blob/main/.agent/skills/origin-erp-dev/references/conventions.md): ID、请求层、菜单、枚举、会话等约定及失败模式。
+- [Workflows](https://github.com/weigu2700-cell/ORIGIN-ERP--FrontEnd/blob/main/.agent/skills/origin-erp-dev/references/workflows.md): 新增页面/接口/参照的分步配方与提示词模板。
+- [Runtime chains](https://github.com/weigu2700-cell/ORIGIN-ERP--FrontEnd/blob/main/.agent/skills/origin-erp-dev/references/runtime-chains.md): 会话、动态路由、AI SSE、WebSocket、富文本消毒链路。
+- [Verification](https://github.com/weigu2700-cell/ORIGIN-ERP--FrontEnd/blob/main/.agent/skills/origin-erp-dev/references/verification.md): 验证命令、提交钩子、已知问题与交付格式。
 - [Development guide](https://github.com/weigu2700-cell/ORIGIN-ERP--FrontEnd/blob/main/docs/development.md): 面向人类的联调、通知与部署契约。
 
 ## Key conventions

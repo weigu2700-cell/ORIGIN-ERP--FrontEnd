@@ -205,13 +205,17 @@ onBeforeUnmount(closePreview)
           />
         </template>
         <div v-if="!items.length" class="empty-chat">
-          <el-icon><Loading /></el-icon>
+          <el-icon>
+            <Loading />
+          </el-icon>
           还没有消息，发送第一条吧
         </div>
       </div>
       <transition name="pill">
         <button v-if="hasNew" class="new-pill" type="button" @click="toBottom">
-          <el-icon><ArrowDown /></el-icon>
+          <el-icon>
+            <ArrowDown />
+          </el-icon>
           有新消息
         </button>
       </transition>
@@ -245,10 +249,14 @@ onBeforeUnmount(closePreview)
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  background: var(--page-background);
+  background: var(--panel-background);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel);
+  overflow: hidden;
   position: relative;
   height: 100%;
 }
+
 .head {
   height: 60px;
   flex: none;
@@ -259,12 +267,14 @@ onBeforeUnmount(closePreview)
   gap: 12px;
   padding: 0 20px;
 }
+
 .ttl {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
 }
+
 .ttl b {
   font-size: 16px;
   display: flex;
@@ -272,27 +282,32 @@ onBeforeUnmount(closePreview)
   align-items: center;
   color: var(--text-primary);
 }
+
 .ttl small {
   color: var(--text-secondary);
   font-size: 12px;
 }
+
 .scroll {
   flex: 1;
   overflow: auto;
   padding: 8px 24px 16px;
   min-height: 0;
 }
+
 .older {
   text-align: center;
   margin: 6px 0;
   color: var(--text-secondary);
   font-size: 12px;
 }
+
 .day {
   display: flex;
   justify-content: center;
   margin: 14px 0 8px;
 }
+
 .day span {
   background: rgb(36 91 120 / 10%);
   color: var(--text-secondary);
@@ -300,6 +315,7 @@ onBeforeUnmount(closePreview)
   padding: 2px 10px;
   border-radius: 10px;
 }
+
 .unread-line {
   display: flex;
   align-items: center;
@@ -308,6 +324,7 @@ onBeforeUnmount(closePreview)
   font-size: 12px;
   margin: 12px 0;
 }
+
 .unread-line::before,
 .unread-line::after {
   content: '';
@@ -315,6 +332,7 @@ onBeforeUnmount(closePreview)
   height: 1px;
   background: rgb(36 91 120 / 25%);
 }
+
 .empty-chat {
   display: flex;
   gap: 6px;
@@ -322,6 +340,7 @@ onBeforeUnmount(closePreview)
   color: var(--text-secondary);
   padding: 40px;
 }
+
 .empty {
   margin: auto;
   display: grid;
@@ -330,14 +349,17 @@ onBeforeUnmount(closePreview)
   color: var(--text-secondary);
   justify-items: center;
 }
+
 .empty-icon {
   font-size: 40px;
   color: var(--color-primary);
 }
+
 .empty b {
   color: var(--text-primary);
   font-size: 16px;
 }
+
 .new-pill {
   position: absolute;
   right: 28px;
@@ -353,20 +375,24 @@ onBeforeUnmount(closePreview)
   align-items: center;
   box-shadow: 0 4px 12px rgb(0 0 0 / 18%);
 }
+
 .pill-enter-active,
 .pill-leave-active {
   transition: opacity 0.15s;
 }
+
 .pill-enter-from,
 .pill-leave-to {
   opacity: 0;
 }
+
 .preview-img {
   max-width: 100%;
   max-height: 70vh;
   display: block;
   margin: 0 auto;
 }
+
 .net-banner {
   border-radius: 0;
 }

@@ -135,7 +135,9 @@ async function openContact(c: Contact) {
             </div>
             <div class="pv">
               <span class="txt">{{ previewOf(c.lastMessage, chat.nameOf, isGroup(c)) }}</span>
-              <el-icon v-if="c.muted" class="mute"><Bell /></el-icon>
+              <el-icon v-if="c.muted" class="mute">
+                <Bell />
+              </el-icon>
               <el-badge v-if="c.unreadCount" :value="c.unreadCount" :max="99" :type="c.muted ? 'info' : 'danger'" />
             </div>
           </div>
@@ -167,35 +169,44 @@ async function openContact(c: Contact) {
   display: flex;
   flex-direction: column;
   background: var(--panel-background);
-  border-right: 1px solid var(--border-color);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel);
+  overflow: hidden;
   min-height: 0;
   height: 100%;
   padding: 14px 12px 0;
   gap: 10px;
 }
+
 header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 0 4px;
 }
+
 h1 {
   font-size: 18px;
   color: var(--text-primary);
 }
+
 .tabs {
   width: 100%;
 }
+
 .tabs :deep(.el-segmented__group) {
   width: 100%;
 }
+
 .tabs :deep(.el-segmented__item) {
   flex: 1;
 }
+
 .filters {
   display: flex;
   gap: 4px;
 }
+
 .filters button {
   border: 0;
   background: none;
@@ -205,16 +216,19 @@ h1 {
   color: var(--text-secondary);
   cursor: pointer;
 }
+
 .filters button.on {
   background: var(--color-primary-soft);
   color: var(--color-primary);
   font-weight: 700;
 }
+
 .items {
   flex: 1;
   min-height: 0;
   margin: 0 -12px;
 }
+
 .item {
   display: flex;
   gap: 11px;
@@ -229,12 +243,15 @@ h1 {
   font: inherit;
   color: inherit;
 }
+
 .item:hover {
   background: var(--button-hover);
 }
+
 .item.on {
   background: var(--color-primary-soft);
 }
+
 .item.on::before {
   content: '';
   position: absolute;
@@ -245,15 +262,18 @@ h1 {
   border-radius: 2px;
   background: var(--color-primary);
 }
+
 .mid {
   flex: 1;
   min-width: 0;
 }
+
 .top {
   display: flex;
   align-items: center;
   gap: 6px;
 }
+
 .nm {
   font-weight: 600;
   overflow: hidden;
@@ -262,16 +282,19 @@ h1 {
   flex: 1;
   color: var(--text-primary);
 }
+
 .tm {
   font-size: 12px;
   color: var(--text-secondary);
 }
+
 .pv {
   display: flex;
   gap: 6px;
   align-items: center;
   margin-top: 1px;
 }
+
 .txt {
   flex: 1;
   font-size: 13px;
@@ -280,15 +303,18 @@ h1 {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 .mute {
   color: #9aa8b0;
 }
+
 .hint {
   padding: 30px 20px;
   text-align: center;
   color: var(--text-secondary);
   font-size: 13px;
 }
+
 .dept {
   padding: 6px 16px;
   font-size: 12px;
