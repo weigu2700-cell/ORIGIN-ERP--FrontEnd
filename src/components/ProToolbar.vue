@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { Delete, Download, Edit, Plus, Refresh, Switch, Upload } from '@element-plus/icons-vue'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 
 const props = withDefaults(
   defineProps<{
@@ -17,9 +20,9 @@ const props = withDefaults(
     showAdd: true,
     showEdit: true,
     showDelete: true,
-    deleteLabel: '删除',
+    deleteLabel: '',
     showStatus: false,
-    statusLabel: '切换状态',
+    statusLabel: '',
     showImport: false,
     showExport: true,
     showRefresh: true,
@@ -41,38 +44,60 @@ const emit = defineEmits<{
   <div class="pro-toolbar-container">
     <div class="pro-toolbar-main">
       <el-button v-if="props.showAdd" type="primary" class="pro-toolbar-btn pro-toolbar-btn--add" @click="emit('add')">
-        <template #icon><Plus /></template>
-        新增
+        <template #icon>
+          <Plus />
+        </template>
+        {{ t('common.add') }}
       </el-button>
     </div>
     <div class="pro-toolbar-secondary">
       <el-button v-if="props.showEdit" text class="pro-toolbar-btn" @click="emit('edit')">
-        <template #icon><Edit /></template>
-        修改
+        <template #icon>
+          <Edit />
+        </template>
+        {{ t('common.edit') }}
       </el-button>
       <el-button v-if="props.showDelete" text class="pro-toolbar-btn pro-toolbar-btn--delete" @click="emit('delete')">
-        <template #icon><Delete /></template>
-        {{ props.deleteLabel }}
+        <template #icon>
+          <Delete />
+        </template>
+        {{ props.deleteLabel || t('common.delete') }}
       </el-button>
       <el-button v-if="props.showStatus" text class="pro-toolbar-btn pro-toolbar-btn--status" @click="emit('status')">
-        <template #icon><Switch /></template>
-        {{ props.statusLabel }}
+        <template #icon>
+          <Switch />
+        </template>
+        {{ props.statusLabel || t('toolbar.switchStatus') }}
       </el-button>
       <el-button v-if="props.showImport" text class="pro-toolbar-btn" @click="emit('import')">
-        <template #icon><Upload /></template>
-        导入
+        <template #icon>
+          <Upload />
+        </template>
+        {{ t('common.import') }}
       </el-button>
       <el-button v-if="props.showExport" text class="pro-toolbar-btn" @click="emit('export')">
-        <template #icon><Download /></template>
-        导出
+        <template #icon>
+          <Download />
+        </template>
+        {{ t('common.export') }}
       </el-button>
-      <el-tooltip v-if="props.showRefresh" content="刷新" placement="top">
-        <el-button text circle class="pro-toolbar-btn pro-toolbar-btn--icon" aria-label="刷新" @click="emit('refresh')">
-          <el-icon><Refresh /></el-icon>
+      <el-tooltip v-if="props.showRefresh" :content="t('common.refresh')" placement="top">
+        <el-button
+          text
+          circle
+          class="pro-toolbar-btn pro-toolbar-btn--icon"
+          :aria-label="t('common.refresh')"
+          @click="emit('refresh')"
+        >
+          <el-icon>
+            <Refresh />
+          </el-icon>
         </el-button>
       </el-tooltip>
     </div>
-    <div v-if="$slots.default" class="pro-toolbar-extra"><slot /></div>
+    <div v-if="$slots.default" class="pro-toolbar-extra">
+      <slot />
+    </div>
   </div>
 </template>
 

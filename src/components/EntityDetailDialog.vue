@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 
 export interface DetailField {
   label: string
@@ -43,7 +46,9 @@ const handleClose = () => emit('cancel')
         {{ formatValue(field.value) }}
       </el-descriptions-item>
     </el-descriptions>
-    <el-empty v-else description="暂无详情" />
-    <template #footer><el-button @click="handleClose">关闭</el-button></template>
+    <el-empty v-else :description="t('detail.empty')" />
+    <template #footer>
+      <el-button @click="handleClose">{{ t('common.close') }}</el-button>
+    </template>
   </el-dialog>
 </template>

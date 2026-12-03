@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from "vue";
-import { ElMessage } from "element-plus";
-import type { FormInstance, FormRules } from "element-plus";
-import type { FactoryAdd, FactoryVO } from "@/types/master/factory.ts";
-import BaseSaveDialog from "@/components/BaseSaveDialog.vue";
+import { computed, reactive, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { ElMessage } from 'element-plus'
+import type { FormInstance, FormRules } from 'element-plus'
+import type { FactoryAdd, FactoryVO } from '@/types/master/factory.ts'
+import BaseSaveDialog from '@/components/BaseSaveDialog.vue'
+
+const { t } = useI18n()
 
 const props = defineProps<{
   visible: boolean
@@ -27,10 +30,10 @@ const form = reactive<FactoryAdd>({
   remark: '',
 })
 
-const rules: FormRules = {
-  name: [{ required: true, message: '请输入工厂名称', trigger: 'blur' }],
-  shortName: [{ required: true, message: '请输入工厂简称', trigger: 'blur' }],
-}
+const rules = computed<FormRules>(() => ({
+  name: [{ required: true, message: t('factory.namePlaceholder'), trigger: 'blur' }],
+  shortName: [{ required: true, message: t('factory.shortNamePlaceholder'), trigger: 'blur' }],
+}))
 
 // 打开时根据 mode 回填（编辑）或重置（新增）
 watch(
@@ -50,13 +53,13 @@ watch(
       form.remark = ''
     }
     formRef.value?.clearValidate()
-  }
+  },
 )
 
 const handleSubmit = async () => {
   const valid = await formRef.value?.validate().catch(() => false)
   if (!valid) {
-    ElMessage.warning('请完善必填项后再保存')
+    ElMessage.warning(t('factory.fillRequired'))
     return
   }
   emit('submit', { ...form })
@@ -70,17 +73,17 @@ const handleCancel = () => {
 <template>
   <BaseSaveDialog :visible="props.visible" :title="title" width="480px" @cancel="handleCancel" @submit="handleSubmit">
     <el-form ref="formRef" :model="form" :rules="rules" label-width="80px">
-      <el-form-item label="工厂名称" prop="name">
-        <el-input v-model="form.name" placeholder="请输入工厂名称" clearable />
+      <el-form-item :label="t('factory.name')" prop="name">
+        <el-input v-model="form.name" :placeholder="t('factory.namePlaceholder')" clearable />
       </el-form-item>
-      <el-form-item label="工厂简称" prop="shortName">
-        <el-input v-model="form.shortName" placeholder="请输入工厂简称" clearable />
+      <el-form-item :label="t('factory.shortName')" prop="shortName">
+        <el-input v-model="form.shortName" :placeholder="t('factory.shortNamePlaceholder')" clearable />
       </el-form-item>
-      <el-form-item label="工厂地址" prop="address">
-        <el-input v-model="form.address" placeholder="请输入工厂地址" clearable />
+      <el-form-item :label="t('factory.address')" prop="address">
+        <el-input v-model="form.address" :placeholder="t('factory.addressPlaceholder')" clearable />
       </el-form-item>
-      <el-form-item label="备注" prop="remark">
-        <el-input v-model="form.remark" type="textarea" :rows="3" placeholder="请输入备注" />
+      <el-form-item :label="t('factory.remark')" prop="remark">
+        <el-input v-model="form.remark" type="textarea" :rows="3" :placeholder="t('factory.remarkPlaceholder')" />
       </el-form-item>
     </el-form>
   </BaseSaveDialog>

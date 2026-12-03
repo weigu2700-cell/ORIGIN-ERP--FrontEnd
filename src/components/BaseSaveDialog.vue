@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
+
 withDefaults(
   defineProps<{
     visible: boolean
@@ -30,11 +34,13 @@ const handleClose = () => emit('cancel')
     align-center
     @close="handleClose"
   >
-    <div v-loading="loading" :aria-busy="loading || undefined"><slot /></div>
+    <div v-loading="loading" :aria-busy="loading || undefined">
+      <slot />
+    </div>
     <template #footer>
       <slot name="footer">
-        <el-button @click="handleClose">取消</el-button>
-        <el-button type="primary" :loading="loading" @click="emit('submit')">保存</el-button>
+        <el-button @click="handleClose">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" :loading="loading" @click="emit('submit')">{{ t('common.save') }}</el-button>
       </slot>
     </template>
   </el-dialog>

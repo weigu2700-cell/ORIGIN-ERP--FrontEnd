@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
+
 export interface ProPageHeaderCard {
   label: string
   value: string | number
@@ -38,7 +42,8 @@ const selectCard = (value: string | number) => {
 
 function cardLabel(item: ProPageHeaderCard) {
   const count = item.count === undefined ? '' : `，${item.count} ${item.hint ?? ''}`
-  const action = props.modelValue === item.value && item.value !== '' ? '点击取消筛选' : '点击筛选'
+  const action =
+    props.modelValue === item.value && item.value !== '' ? t('pageHeader.cancelFilter') : t('pageHeader.filter')
   return `${item.label}${count}，${action}`
 }
 </script>
@@ -61,7 +66,7 @@ function cardLabel(item: ProPageHeaderCard) {
       class="filters"
       :class="{ 'filters--segmented workspace-panel': filterStyle === 'segmented' }"
     >
-      <div v-if="cards.length" class="status-cards" role="group" :aria-label="`${title}快捷筛选`">
+      <div v-if="cards.length" class="status-cards" role="group" :aria-label="t('pageHeader.quickFilter', { title })">
         <button
           v-for="item in cards"
           :key="item.value"
@@ -199,12 +204,15 @@ p {
 .is-warning {
   --status-color: var(--el-color-warning);
 }
+
 .is-success {
   --status-color: var(--el-color-success);
 }
+
 .is-danger {
   --status-color: var(--el-color-danger);
 }
+
 .is-info {
   --status-color: var(--text-secondary);
 }

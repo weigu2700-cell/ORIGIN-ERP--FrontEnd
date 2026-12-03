@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { Refresh, Search } from '@element-plus/icons-vue'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 
 const emit = defineEmits<{
   (e: 'search'): void
@@ -17,13 +20,13 @@ const emit = defineEmits<{
         <template #icon>
           <Search />
         </template>
-        查询
+        {{ t('common.search') }}
       </el-button>
       <el-button @click="emit('reset')">
         <template #icon>
           <Refresh />
         </template>
-        重置
+        {{ t('common.reset') }}
       </el-button>
     </div>
   </div>

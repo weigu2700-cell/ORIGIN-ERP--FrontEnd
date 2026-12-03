@@ -1,7 +1,4 @@
-<script setup lang="ts" generic="T extends object">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import ProPagination from '@/components/ProPagination.vue'
-
+<script lang="ts">
 export interface ProColumn<T extends object> {
   label: string
   prop: keyof T | string
@@ -12,6 +9,14 @@ export interface ProColumn<T extends object> {
   align?: 'left' | 'center' | 'right'
   slot?: string
 }
+</script>
+
+<script setup lang="ts" generic="T extends object">
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import ProPagination from '@/components/ProPagination.vue'
+
+const { t } = useI18n()
 
 const props = withDefaults(
   defineProps<{
@@ -28,7 +33,7 @@ const props = withDefaults(
   {
     pageSizes: () => [10, 20, 50, 100],
     showSelection: true,
-    label: '业务数据表格',
+    label: '',
   },
 )
 
@@ -90,7 +95,7 @@ onBeforeUnmount(() => resizeObserver?.disconnect())
       v-loading="props.loading"
       class="table-region"
       role="region"
-      :aria-label="props.label"
+      :aria-label="props.label || t('table.label')"
       :aria-busy="props.loading || undefined"
       tabindex="0"
     >

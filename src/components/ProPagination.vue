@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { ArrowLeft, ArrowRight } from '@element-plus/icons-vue'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 
 const props = withDefaults(
   defineProps<{
@@ -49,16 +52,23 @@ const onSizeChange = (e: Event) => {
 </script>
 
 <template>
-  <nav class="pro-pagination" aria-label="列表分页">
-    <span class="pg-total">共 {{ props.total }} 条</span>
+  <nav class="pro-pagination" :aria-label="t('pagination.listLabel')">
+    <span class="pg-total">{{ t('pagination.total', { total: props.total }) }}</span>
     <div class="pg-controls">
-      <select class="pg-size" aria-label="每页条数" :value="props.pageSize" @change="onSizeChange">
-        <option v-for="size in props.pageSizes" :key="size" :value="size">{{ size }} 条/页</option>
+      <select
+        class="pg-size"
+        :aria-label="t('pagination.pageSizeLabel')"
+        :value="props.pageSize"
+        @change="onSizeChange"
+      >
+        <option v-for="size in props.pageSizes" :key="size" :value="size">
+          {{ t('pagination.perPage', { size }) }}
+        </option>
       </select>
       <button
         class="pg-btn"
         type="button"
-        aria-label="上一页"
+        :aria-label="t('pagination.prev')"
         :disabled="props.page <= 1"
         @click="onPageChange(props.page - 1)"
       >
@@ -71,7 +81,7 @@ const onSizeChange = (e: Event) => {
           class="pg-btn"
           type="button"
           :aria-current="p === props.page ? 'page' : undefined"
-          :aria-label="`第 ${p} 页`"
+          :aria-label="t('pagination.page', { page: p })"
           @click="onPageChange(p)"
         >
           {{ p }}
@@ -80,7 +90,7 @@ const onSizeChange = (e: Event) => {
       <button
         class="pg-btn"
         type="button"
-        aria-label="下一页"
+        :aria-label="t('pagination.next')"
         :disabled="props.page >= pageCount"
         @click="onPageChange(props.page + 1)"
       >

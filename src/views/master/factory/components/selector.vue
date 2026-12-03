@@ -1,17 +1,21 @@
 <script setup lang="ts">
 /* eslint-disable vue/no-mutating-props */
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import ProSearch from '@/components/ProSearch.vue'
 import type { FactoryListRequest, FactoryStatus } from '@/types/master/factory.ts'
 import { EnableStatus } from '@/constants/enumCode'
+
+const { t } = useI18n()
 
 const props = defineProps<{
   queryData: FactoryListRequest
 }>()
 
-const statusOptions: { label: string; value: FactoryStatus }[] = [
-  { label: '启用', value: EnableStatus.ENABLE },
-  { label: '停用', value: EnableStatus.DISABLE },
-]
+const statusOptions = computed<{ label: string; value: FactoryStatus }[]>(() => [
+  { label: t('common.enable'), value: EnableStatus.ENABLE },
+  { label: t('common.disable'), value: EnableStatus.DISABLE },
+])
 
 const emit = defineEmits<{
   (e: 'query', params: FactoryListRequest): void
@@ -30,9 +34,9 @@ const handleReset = () => {
 <template>
   <ProSearch @search="handleQuery" @reset="handleReset">
     <div class="search-container">
-      <el-input v-model="props.queryData.name" placeholder="请输入工厂名称"></el-input>
-      <el-input v-model="props.queryData.code" placeholder="请输入工厂编码"></el-input>
-      <el-select v-model="props.queryData.status" placeholder="请选择状态" clearable>
+      <el-input v-model="props.queryData.name" :placeholder="t('factory.namePlaceholder')"></el-input>
+      <el-input v-model="props.queryData.code" :placeholder="t('factory.codePlaceholder')"></el-input>
+      <el-select v-model="props.queryData.status" :placeholder="t('factory.statusPlaceholder')" clearable>
         <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value"></el-option>
       </el-select>
     </div>

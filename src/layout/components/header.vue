@@ -13,8 +13,11 @@ import {
 } from '@element-plus/icons-vue'
 import { ClickOutside as vClickOutside, ElMessage } from 'element-plus'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { useUserStore } from '@/stores/user.ts'
 import useAppStore, { type ColorScheme } from '@/stores/app.ts'
+import { useLocaleStore } from '@/stores/locale'
+import type { AppLocale } from '@/locales'
 import OrganizationSwitcher from '@/components/OrganizationSwitcher.vue'
 import Breadcrumb from '@/layout/components/breadcrumb.vue'
 import NotificationPopover from '@/layout/components/NotificationPopover.vue'
@@ -25,22 +28,32 @@ import { isClassIcon } from '@/utils/icon'
 
 defineOptions({ name: 'AppHeader' })
 
+const { t } = useI18n()
 const userStore = useUserStore()
 const appStore = useAppStore()
+const localeStore = useLocaleStore()
 const permissionStore = usePermissionStore()
 const router = useRouter()
 
 const userInfo = computed(() => userStore.userInfo)
-const displayName = computed(() => userInfo.value.realName?.trim() || '用户')
+const displayName = computed(() => userInfo.value.realName?.trim() || t('common.user'))
 const settingsVisible = ref(false)
 const searchKey = ref('')
 const searchVisible = ref(false)
-const colorOptions: { key: ColorScheme; label: string; color: string }[] = [
-  { key: 'office', label: '原点蓝', color: '#245b78' },
-  { key: 'blue', label: '湖水蓝', color: '#1a73e8' },
-  { key: 'teal', label: '商务青', color: '#0f766e' },
-  { key: 'violet', label: '雅致紫', color: '#6750a4' },
-  { key: 'orange', label: '活力橙', color: '#c2410c' },
+const localeOptions: { key: AppLocale; label: string; short: string }[] = [
+  { key: 'zh-CN', label: '简体中文', short: '中文' },
+  { key: 'en-US', label: 'English', short: 'EN' },
+  { key: 'ja-JP', label: '日本語', short: '日本語' },
+]
+const currentLocale = computed(
+  () => localeOptions.find((option) => option.key === localeStore.locale) ?? localeOptions[0]!,
+)
+const colorOptions: { key: ColorScheme; labelKey: string; color: string }[] = [
+  { key: 'office', labelKey: 'header.colorOffice', color: '#245b78' },
+  { key: 'blue', labelKey: 'header.colorBlue', color: '#1a73e8' },
+  { key: 'teal', labelKey: 'header.colorTeal', color: '#0f766e' },
+  { key: 'violet', labelKey: 'header.colorViolet', color: '#6750a4' },
+  { key: 'orange', labelKey: 'header.colorOrange', color: '#c2410c' },
 ]
 
 const flattenMenus = (menus: MenuItem[], parentTitle?: string): MenuSearchItem[] =>
@@ -88,10 +101,14 @@ const handleUserMenuCommand = (command: 'profile' | 'clear-cache' | 'logout') =>
   }
   if (command === 'clear-cache') {
     window.sessionStorage.clear()
-    ElMessage.success('页面缓存已清除')
+    ElMessage.success(t('header.clearCacheSuccess'))
     return
   }
   userStore.logout()
+}
+
+const handleLocaleCommand = (locale: AppLocale) => {
+  localeStore.setLocale(locale)
 }
 </script>
 
@@ -114,13 +131,15 @@ const handleUserMenuCommand = (command: 'profile' | 'clear-cache' | 'logout') =>
           <template #reference>
             <el-input
               v-model="searchKey"
-              placeholder="搜索菜单或业务"
+              :placeholder="t('header.searchPlaceholder')"
               clearable
               @focus="searchVisible = true"
               @click="searchVisible = true"
             >
               <template #suffix>
-                <el-icon><Search /></el-icon>
+                <el-icon>
+                  <Search />
+                </el-icon>
               </template>
             </el-input>
           </template>
@@ -137,22 +156,47 @@ const handleUserMenuCommand = (command: 'profile' | 'clear-cache' | 'logout') =>
                   <component :is="item.icon" />
                 </el-icon>
                 <i v-else-if="item.icon" :class="['menu-search-icon', item.icon]" />
-                <el-icon v-else class="menu-search-icon"><MenuIcon /></el-icon>
+                <el-icon v-else class="menu-search-icon">
+                  <MenuIcon />
+                </el-icon>
                 <span>{{ item.title }}</span>
               </span>
               <span v-if="item.parentTitle" class="menu-search-parent">{{ item.parentTitle }}</span>
             </button>
-            <div v-if="!searchKey.trim()" class="menu-search-empty">输入菜单名称开始搜索</div>
-            <div v-else-if="searchResults.length === 0" class="menu-search-empty">未找到已授权菜单</div>
+            <div v-if="!searchKey.trim()" class="menu-search-empty">{{ t('header.searchEmpty') }}</div>
+            <div v-else-if="searchResults.length === 0" class="menu-search-empty">{{ t('header.searchNoResult') }}</div>
           </div>
         </el-popover>
       </div>
-      <el-tooltip :content="appStore.themeMode === 'light' ? '切换深色' : '切换浅色'" placement="bottom">
+      <el-dropdown trigger="click" @command="handleLocaleCommand">
+        <button type="button" class="header-locale-button" :aria-label="t('header.language')">
+          <span>{{ currentLocale.short }}</span>
+          <el-icon class="el-icon--right">
+            <ArrowDown />
+          </el-icon>
+        </button>
+        <template #dropdown>
+          <el-dropdown-menu>
+            <el-dropdown-item
+              v-for="option in localeOptions"
+              :key="option.key"
+              :command="option.key"
+              :disabled="localeStore.locale === option.key"
+            >
+              {{ option.label }}
+            </el-dropdown-item>
+          </el-dropdown-menu>
+        </template>
+      </el-dropdown>
+      <el-tooltip
+        :content="appStore.themeMode === 'light' ? t('header.toggleDark') : t('header.toggleLight')"
+        placement="bottom"
+      >
         <el-button
           class="header-icon-button theme-toggle"
           text
           circle
-          aria-label="切换主题"
+          :aria-label="t('header.toggleTheme')"
           @click="appStore.toggleTheme"
         >
           <el-icon>
@@ -162,55 +206,85 @@ const handleUserMenuCommand = (command: 'profile' | 'clear-cache' | 'logout') =>
         </el-button>
       </el-tooltip>
       <div class="header-actions">
-        <el-tooltip content="消息" placement="bottom">
+        <el-tooltip :content="t('header.message')" placement="bottom">
           <MessageEntry />
         </el-tooltip>
-        <el-tooltip content="通知" placement="bottom">
-          <span class="notification-tooltip-target"><NotificationPopover /></span>
+        <el-tooltip :content="t('header.notification')" placement="bottom">
+          <span class="notification-tooltip-target">
+            <NotificationPopover />
+          </span>
         </el-tooltip>
-        <el-tooltip content="刷新页面" placement="bottom">
-          <el-button class="header-icon-button" text circle aria-label="刷新页面" @click="handleRefresh">
-            <el-icon><Refresh /></el-icon>
+        <el-tooltip :content="t('header.refreshPage')" placement="bottom">
+          <el-button
+            class="header-icon-button"
+            text
+            circle
+            :aria-label="t('header.refreshPage')"
+            @click="handleRefresh"
+          >
+            <el-icon>
+              <Refresh />
+            </el-icon>
           </el-button>
         </el-tooltip>
-        <el-tooltip content="全屏" placement="bottom">
-          <el-button class="header-icon-button" text circle aria-label="全屏" @click="handleFullScreen">
-            <el-icon><FullScreen /></el-icon>
+        <el-tooltip :content="t('header.fullscreen')" placement="bottom">
+          <el-button
+            class="header-icon-button"
+            text
+            circle
+            :aria-label="t('header.fullscreen')"
+            @click="handleFullScreen"
+          >
+            <el-icon>
+              <FullScreen />
+            </el-icon>
           </el-button>
         </el-tooltip>
-        <el-tooltip content="外观设置" placement="bottom">
-          <el-button class="header-icon-button" text circle aria-label="外观设置" @click="settingsVisible = true">
-            <el-icon><Setting /></el-icon>
+        <el-tooltip :content="t('header.appearance')" placement="bottom">
+          <el-button
+            class="header-icon-button"
+            text
+            circle
+            :aria-label="t('header.appearance')"
+            @click="settingsVisible = true"
+          >
+            <el-icon>
+              <Setting />
+            </el-icon>
           </el-button>
         </el-tooltip>
       </div>
       <el-dropdown @command="handleUserMenuCommand">
-        <button type="button" class="user-menu" :aria-label="`账户菜单，${displayName}`">
+        <button type="button" class="user-menu" :aria-label="t('header.accountMenu', { name: displayName })">
           <el-avatar :size="32" class="user-avatar">{{ displayName.slice(0, 1) }}</el-avatar>
           <span class="name">{{ displayName }}</span>
-          <el-icon class="el-icon--right"><ArrowDown /></el-icon>
+          <el-icon class="el-icon--right">
+            <ArrowDown />
+          </el-icon>
         </button>
         <template #dropdown>
           <el-dropdown-menu>
-            <el-dropdown-item v-if="userStore.businessAvailable" command="profile">个人中心</el-dropdown-item>
-            <el-dropdown-item command="clear-cache">清除缓存</el-dropdown-item>
-            <el-dropdown-item command="logout" divided>退出登录</el-dropdown-item>
+            <el-dropdown-item v-if="userStore.businessAvailable" command="profile">
+              {{ t('header.profile') }}
+            </el-dropdown-item>
+            <el-dropdown-item command="clear-cache">{{ t('header.clearCache') }}</el-dropdown-item>
+            <el-dropdown-item command="logout" divided>{{ t('header.logout') }}</el-dropdown-item>
           </el-dropdown-menu>
         </template>
       </el-dropdown>
     </div>
   </div>
-  <el-drawer v-model="settingsVisible" title="外观设置" size="320px">
+  <el-drawer v-model="settingsVisible" :title="t('header.settingsTitle')" size="320px">
     <div class="theme-settings">
       <section class="settings-section">
-        <div class="settings-label">主题模式</div>
+        <div class="settings-label">{{ t('header.themeMode') }}</div>
         <el-radio-group v-model="appStore.themeMode" class="mode-switch">
-          <el-radio-button label="light">浅色</el-radio-button>
-          <el-radio-button label="dark">深色</el-radio-button>
+          <el-radio-button label="light">{{ t('header.light') }}</el-radio-button>
+          <el-radio-button label="dark">{{ t('header.dark') }}</el-radio-button>
         </el-radio-group>
       </section>
       <section class="settings-section">
-        <div class="settings-label">品牌配色</div>
+        <div class="settings-label">{{ t('header.colorScheme') }}</div>
         <div class="scheme-grid">
           <button
             v-for="option in colorOptions"
@@ -221,13 +295,15 @@ const handleUserMenuCommand = (command: 'profile' | 'clear-cache' | 'logout') =>
             @click="appStore.setColorScheme(option.key)"
           >
             <span class="scheme-swatch" :style="{ backgroundColor: option.color }">
-              <el-icon v-if="appStore.colorScheme === option.key"><Check /></el-icon>
+              <el-icon v-if="appStore.colorScheme === option.key">
+                <Check />
+              </el-icon>
             </span>
-            <span>{{ option.label }}</span>
+            <span>{{ t(option.labelKey) }}</span>
           </button>
         </div>
       </section>
-      <p class="settings-note">配色会自动保存到当前浏览器，下次打开时继续使用。</p>
+      <p class="settings-note">{{ t('header.settingsNote') }}</p>
     </div>
   </el-drawer>
 </template>
@@ -277,6 +353,26 @@ const handleUserMenuCommand = (command: 'profile' | 'clear-cache' | 'logout') =>
     }
 
     .header-icon-button:hover {
+      color: var(--el-color-primary);
+      background: var(--color-primary-soft);
+    }
+
+    .header-locale-button {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 34px;
+      padding: 0 10px;
+      color: var(--text-secondary);
+      background: transparent;
+      border: 0;
+      border-radius: var(--radius-control);
+      font: inherit;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .header-locale-button:hover {
       color: var(--el-color-primary);
       background: var(--color-primary-soft);
     }
@@ -343,6 +439,7 @@ const handleUserMenuCommand = (command: 'profile' | 'clear-cache' | 'logout') =>
   background: var(--color-primary-soft);
   outline: none;
 }
+
 .menu-search-title {
   display: flex;
   min-width: 0;
@@ -359,16 +456,19 @@ const handleUserMenuCommand = (command: 'profile' | 'clear-cache' | 'logout') =>
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 .menu-search-icon {
   flex: 0 0 auto;
   color: var(--color-primary);
   font-size: 16px;
 }
+
 .menu-search-parent {
   flex: 0 0 auto;
   color: var(--text-secondary);
   font-size: 12px;
 }
+
 .menu-search-empty {
   padding: 18px 10px;
   color: var(--text-secondary);
@@ -449,28 +549,34 @@ const handleUserMenuCommand = (command: 'profile' | 'clear-cache' | 'logout') =>
   font-size: 12px;
   line-height: 1.7;
 }
+
 @media (max-width: 1440px) {
   .header-container .right .header-search {
     width: 180px;
   }
 }
+
 @media (max-width: 1200px) {
   .header-container .right .header-search {
     width: 150px;
   }
+
   .header-container .right {
     gap: 8px;
   }
 }
+
 @media (max-width: 960px) {
   .header-container .right .name {
     display: none;
   }
+
   .header-container .right .header-icon-button[aria-label='全屏'],
   .header-container .right .header-icon-button[aria-label='刷新页面'] {
     display: none;
   }
 }
+
 @media (max-width: 760px) {
   .header-container {
     flex-wrap: wrap;
